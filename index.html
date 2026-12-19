@@ -340,6 +340,16 @@ loadSceneAsset('nature/rocks/rock_boulder_1.glb',boulder=>{
       group.add(model);
     }
     world.add(group);fallbackRockShelves.forEach(g=>g.visible=false);
+    // Rebuild all four satellite islets from the same authored rock meshes.
+    satellites.forEach((islet,index)=>{
+      islet.group.children.forEach(child=>{if(!child.isInstancedMesh)child.visible=false});
+      const core=boulder.clone(true);core.scale.setScalar(1.85/maxDims[0]);core.position.set(0,0,0);
+      core.rotation.set(.12,index*.9,.18);core.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
+      islet.group.add(core);
+      const cap=mossRock.clone(true);cap.scale.setScalar(.82/maxDims[1]);cap.position.set(.12,.48,.04);
+      cap.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
+      islet.group.add(cap);
+    });
   });
 });
 
