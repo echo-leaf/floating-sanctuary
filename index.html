@@ -29,6 +29,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color('#a7a0c8');
@@ -39,7 +40,9 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;
-renderer.physicallyCorrectLights=true;
+renderer.useLegacyLights=false;
+renderer.toneMappingExposure=1.0;
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=.72;
 document.querySelector('#view').appendChild(renderer.domElement);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.48,.62,.72);composer.addPass(bloom);
@@ -49,10 +52,18 @@ scene.add(new THREE.HemisphereLight(0xdde5ff,0x40334b,1.55));
 const sun=new THREE.DirectionalLight(0xffd3b0,4.1);sun.position.set(-9,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-12;sun.shadow.camera.right=12;sun.shadow.camera.top=12;sun.shadow.camera.bottom=-12;sun.shadow.bias=-.0002;sun.shadow.normalBias=.03;scene.add(sun);
 const cool=new THREE.DirectionalLight(0x8daeff,2.0);cool.position.set(9,7,-10);scene.add(cool);
 const pinkFill=new THREE.PointLight(0xffa8d2,18,22);pinkFill.position.set(-3,4,3);scene.add(pinkFill);
+function proceduralTexture(base, fleck, scale=256){
+ const cv=document.createElement('canvas');cv.width=cv.height=scale;const cx=cv.getContext('2d');
+ cx.fillStyle=base;cx.fillRect(0,0,scale,scale);
+ for(let i=0;i<scale*scale*.22;i++){const x=Math.random()*scale,y=Math.random()*scale,r=Math.random()*2.2+.3;cx.globalAlpha=Math.random()*.24;cx.fillStyle=fleck;cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.fill();}
+ cx.globalAlpha=1;const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
+}
+const grassTex=proceduralTexture('#78886a','#d6d5a0'), rockTex=proceduralTexture('#77747c','#242c3c'), woodTex=proceduralTexture('#745247','#d6a17d');
+grassTex.repeat.set(3,3);rockTex.repeat.set(2,2);woodTex.repeat.set(1,2);
 const mat=(c,r=.78,m=0,e=null)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...(e?{emissive:e,emissiveIntensity:.35}:{})});
 function mesh(parent,geo,material,pos=[0,0,0],scale=null){const o=new THREE.Mesh(geo,material);o.position.set(...pos);if(scale)o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const world=new THREE.Group();scene.add(world);
-const grass=mat('#71836a',.98),soil=mat('#594b55',1),rockM=[ '#555b70','#777889','#454d62','#91818a'].map(c=>mat(c,.94));
+const grass=mat('#71836a',.98),soil=mat('#594b55',1),rockM=[ '#555b70','#777889','#454d62','#91818a'].map(c=>mat(c,.94));grass.map=grassTex;grass.bumpMap=grassTex;grass.bumpScale=.16;soil.map=rockTex;soil.bumpMap=rockTex;soil.bumpScale=.28;rockM.forEach((m,i)=>{m.map=rockTex;m.bumpMap=rockTex;m.bumpScale=.22+i*.025;});
 const radius=4.35;
 const top=new THREE.CylinderGeometry(radius,radius*.91,1.1,128,12);
 const pa=top.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=pa.getZ(i),a=Math.atan2(z,x),noise=Math.sin(a*11)*.055+Math.cos(x*2.4+z*1.8)*.035;pa.setX(i,x*(1+noise));pa.setZ(i,z*(1+noise));pa.setY(i,pa.getY(i)+.035*Math.sin(x*2.1)*Math.cos(z*2.2));}top.computeVertexNormals();
@@ -65,7 +76,7 @@ for(let i=0;i<100;i++){const a=i*2.399,r=3.5+Math.random()*.55,y=-.55-Math.rando
 const greens=['#a0a878','#7e966c','#637e60','#c0aa83'].map(c=>mat(c,1));
 for(let i=0;i<360;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*3.95,x=Math.cos(a)*r,z=Math.sin(a)*r;const tuft=mesh(world,new THREE.ConeGeometry(.025+Math.random()*.035,.12+Math.random()*.17,5),greens[i%4],[x,.57,z]);tuft.rotation.z=(Math.random()-.5)*.6;}
 const petals=['#ffd7e8','#f6aeca','#fff0f4','#d98fb7'].map(c=>mat(c,.65));
-const trunk=mat('#57413c'),branch=mat('#73504a');
+const trunk=mat('#57413c'),branch=mat('#73504a');trunk.map=woodTex;trunk.bumpMap=woodTex;trunk.bumpScale=.12;branch.map=woodTex;branch.bumpMap=woodTex;branch.bumpScale=.1;
 function sakura(x,z,s){const g=new THREE.Group();g.position.set(x,.55,z);g.scale.setScalar(s);world.add(g);
 mesh(g,new THREE.CylinderGeometry(.12,.23,1.8,12),trunk,[0,.9,0]);
 for(let k=0;k<5;k++){const a=k*1.256;const b=mesh(g,new THREE.CylinderGeometry(.035,.075,1.05,8),branch,[Math.cos(a)*.35,1.55,Math.sin(a)*.35]);b.rotation.z=Math.cos(a)*.7;b.rotation.x=Math.sin(a)*.7;}
@@ -75,7 +86,7 @@ sakura(-2.65,-.55,1.12);sakura(2.65,-1.05,.9);sakura(2.35,2.0,.72);
 function pine(x,z,s){const g=new THREE.Group();g.position.set(x,.55,z);g.scale.setScalar(s);world.add(g);mesh(g,new THREE.CylinderGeometry(.09,.16,1.4,9),trunk,[0,.7,0]);for(let i=0;i<4;i++)mesh(g,new THREE.ConeGeometry(.65-i*.11,.95,9),mat(i%2?'#355849':'#426653'),[0,1.15+i*.43,0]);}
 pine(-1.8,2.3,.8);pine(1.1,2.5,.7);
 // Japanese shrine platform and steps
-const stone=mat('#77717a'),wood=mat('#563c3b'),red=mat('#a94750',.55),roofmat=mat('#34384c',.62),gold=mat('#d9ae70',.34,.62);
+const stone=mat('#77717a'),wood=mat('#563c3b'),red=mat('#a94750',.55),roofmat=mat('#34384c',.62),gold=mat('#d9ae70',.34,.62);stone.map=rockTex;stone.bumpMap=rockTex;stone.bumpScale=.12;wood.map=woodTex;wood.bumpMap=woodTex;wood.bumpScale=.1;roofmat.map=rockTex;roofmat.bumpMap=rockTex;roofmat.bumpScale=.08;
 mesh(world,new THREE.BoxGeometry(2.7,.22,2.1),stone,[0,.69,-1.7]);
 for(let i=0;i<4;i++)mesh(world,new THREE.BoxGeometry(1.5-i*.18,.12,.28),stone,[0,.22+i*.13,-.35-i*.22]);
 // shrine body
@@ -99,9 +110,24 @@ for(let i=0;i<5;i++){const a=i*2.4+.25,g=new THREE.Group();g.position.set(Math.c
 mesh(g,new THREE.CylinderGeometry(.12,.17,.48,8),stone,[0,.24,0]);mesh(g,new THREE.BoxGeometry(.55,.12,.48),stone,[0,.52,0]);mesh(g,new THREE.BoxGeometry(.35,.42,.3),mat('#ffe2b1',.3,0,'#ff9d50'),[0,.79,0]);mesh(g,new THREE.ConeGeometry(.4,.25,4),stone,[0,1.12,0]).rotation.y=Math.PI/4;
 const light=new THREE.PointLight(0xffb875,0,5);light.position.set(0,.8,0);g.add(light);lamps.push({g,light,lit:false,phase:i});}
 const pathMat=mat('#b9a9a0');for(let i=0;i<9;i++){const z=2.7+i*.27;const s=mesh(world,new THREE.CylinderGeometry(.19,.22,.09,7),pathMat,[0,.58,z],[1.15,1,.75]);s.rotation.y=i*.35;}
-// waterfalls as translucent curved ribbons
-const waterfallMat=new THREE.MeshPhysicalMaterial({color:0x9de7ff,roughness:.12,metalness:.05,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false,clearcoat:1});
-for(let k=0;k<4;k++){const a=k*Math.PI/2+.35;const x=Math.cos(a)*2.75,z=Math.sin(a)*2.75;const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,.0,z),new THREE.Vector3(x*1.02,-1.5,z*1.02),new THREE.Vector3(x*1.18,-3.2,z*1.18),new THREE.Vector3(x*1.35,-5.0,z*1.35)]);const geo=new THREE.TubeGeometry(curve,40,.12,8,false);const f=mesh(world,geo,waterfallMat);f.material=waterfallMat;}
+// layered animated waterfall sheets: curved, streaked water rather than solid tubes
+const waterfallMat=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ uniforms:{uTime:{value:0}},
+ vertexShader:`varying vec2 vUv; varying float vFade; void main(){vUv=uv;vFade=1.0-smoothstep(.82,1.0,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`uniform float uTime; varying vec2 vUv; varying float vFade;
+ void main(){float edge=smoothstep(0.0,.12,vUv.x)*(1.0-smoothstep(.88,1.0,vUv.x));
+ float streak=pow(max(0.0,sin(vUv.x*92.0+sin(vUv.y*13.0-uTime*2.8)*1.7)),12.0);
+ float flow=0.68+0.22*sin(vUv.x*38.0-uTime*3.2+vUv.y*8.0)+.22*streak;
+ float alpha=edge*vFade*clamp(flow,0.0,1.0)*.78;
+ vec3 col=mix(vec3(.18,.55,.72),vec3(.82,.96,1.0),clamp(.35+streak*.7+vUv.y*.2,0.0,1.0));
+ gl_FragColor=vec4(col,alpha);
+ }`
+});
+const fallGeo=new THREE.PlaneGeometry(1.15,5.1,20,48);
+const pos=fallGeo.attributes.position;for(let i=0;i<pos.count;i++){const u=pos.getX(i)+.575,v=(pos.getY(i)+2.55)/5.1;pos.setZ(i,.3*v+.22*(1-Math.pow((u/1.15*2-1),2))*v); }fallGeo.computeVertexNormals();
+for(let k=0;k<4;k++){const a=k*Math.PI/2+.35;const x=Math.cos(a)*2.78,z=Math.sin(a)*2.78;const f=new THREE.Mesh(fallGeo,waterfallMat);f.position.set(x,-2.52,z);f.rotation.y=-a;f.castShadow=false;f.receiveShadow=false;world.add(f);}
+
 // waterfall sparkle particles
 const dropN=600,dropPos=new Float32Array(dropN*3);for(let i=0;i<dropN;i++){const a=Math.random()*Math.PI*2,r=2.7+Math.random()*1.5;dropPos[i*3]=Math.cos(a)*r;dropPos[i*3+1]=-Math.random()*5;dropPos[i*3+2]=Math.sin(a)*r;}
 const dropsGeo=new THREE.BufferGeometry();dropsGeo.setAttribute('position',new THREE.BufferAttribute(dropPos,3));const drops=new THREE.Points(dropsGeo,new THREE.PointsMaterial({color:0xc8f1ff,size:.055,transparent:true,opacity:.8,depthWrite:false}));world.add(drops);
@@ -128,7 +154,7 @@ renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clie
 document.querySelector('#reset').onclick=()=>{camera.position.set(11,8.2,15);controls.target.set(0,-.15,0);controls.update();};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.textContent=auto?'暂停旋转':'继续旋转';};
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();if(auto)world.rotation.y=t*.025;world.position.y=Math.sin(t*.5)*.12;lamps.forEach((l,i)=>{l.g.position.y=.58+Math.sin(t*1.3+i)*.035;if(!l.lit)l.light.intensity=.25+.16*Math.sin(t*2+i);});
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();waterfallMat.uniforms.uTime.value=t;if(auto)world.rotation.y=t*.025;world.position.y=Math.sin(t*.5)*.12;lamps.forEach((l,i)=>{l.g.position.y=.58+Math.sin(t*1.3+i)*.035;if(!l.lit)l.light.intensity=.25+.16*Math.sin(t*2+i);});
 cloudGroup.rotation.y=t*.006;const d=dropsGeo.attributes.position.array;for(let i=0;i<dropN;i++){d[i*3+1]-=.025;if(d[i*3+1]<-5.8){d[i*3+1]=-.2;}}dropsGeo.attributes.position.needsUpdate=true;
 const pp=petalGeo.attributes.position.array;for(let i=0;i<petalN;i++){pp[i*3+1]-=.012;pp[i*3]+=.006*Math.sin(t+i);pp[i*3+2]+=.004*Math.cos(t*.7+i);if(pp[i*3+1]<-3){pp[i*3+1]=7;pp[i*3]=(Math.random()-.5)*12;pp[i*3+2]=(Math.random()-.5)*12;}}petalGeo.attributes.position.needsUpdate=true;
 controls.update();composer.render();}
