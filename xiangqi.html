@@ -142,7 +142,7 @@ let puzzleIndex=-1;function loadEndgame(){puzzleIndex=(puzzleIndex+1)%3;freshPos
 [['rK',4,9],['rH',3,7],['rS',4,6],['bK',4,0],['bS',3,3]]
 ],puzzleIndex)}
 function freshPosition(sets,index){aiStopped=true;const a=sets[index];b=Array.from({length:10},()=>Array(9).fill(null));a.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];$('overlay').style.display='none';recordAnalysis();render();status('残局开始 · 红方先行')}
-$('endgame').onclick=()=>setMode('puzzle');$('aivai').onclick=()=>{if(mode==='ai'&&!aiStopped){aiStopped=true;mode='human';$('aivai').classList.remove('active');$('humanMode').classList.add('active');$('hint').textContent='AI 对战已暂停';status('AI 对战已暂停');return}setMode('ai')};
+$('endgame').onclick=()=>setMode('puzzle');$('aivai').onclick=()=>{if(mode==='ai'&&!aiStopped){aiStopped=true;busy=false;mode='human';$('aivai').classList.remove('active');$('humanMode').classList.add('active');$('hint').textContent='AI 对战已暂停';status('AI 对战已暂停');return}setMode('ai')};
 $('humanMode').onclick=()=>setMode('human');$('analysisBtn').onclick=()=>{$('analysis').classList.toggle('show');updateAnalysis()};
 $('restart').onclick=()=>{if(mode==='puzzle')loadEndgame();else fresh()};
 fresh();
