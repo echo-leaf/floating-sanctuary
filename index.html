@@ -106,7 +106,7 @@ const land=new THREE.Mesh(landGeo,landMat);land.receiveShadow=true;land.castShad
 
 // Continuous sculpted underside: irregular narrowing strata, not a flat cake or a cylinder.
 const cliffPos=[],cliffCol=[],cliffUv=[],cliffIdx=[],levels=54,around=220;
-for(let j=0;j<=levels;j++){const v=j/levels;for(let i=0;i<=around;i++){const a=i/around*Math.PI*2;const n=fbm(Math.cos(a)*3.1+v*2.7,Math.sin(a)*3.1-v*3.2);const ridge=Math.sin(a*5+v*3)*.075+Math.sin(a*11-v*8)*.035+Math.sin(a*19+v*13)*.016;const radius=(4.35-2.15*v)*(1+ridge+n*.045)+.12*Math.sin(v*Math.PI);const y=.06-v*5.25+Math.sin(a*4+v*5)*.12;cliffPos.push(Math.cos(a)*radius,y,Math.sin(a)*radius);const band=.5+.5*Math.sin(v*47+Math.sin(a*5)*1.4);const c=new THREE.Color().setRGB(.16+n*.1+band*.035,.19+n*.11+band*.04,.23+n*.12+band*.045);cliffCol.push(c.r,c.g,c.b);cliffUv.push(i/around,v)}}
+for(let j=0;j<=levels;j++){const v=j/levels;for(let i=0;i<=around;i++){const a=i/around*Math.PI*2;const n=fbm(Math.cos(a)*3.1+v*2.7,Math.sin(a)*3.1-v*3.2);const ridge=Math.sin(a*5+v*3)*.075+Math.sin(a*11-v*8)*.035+Math.sin(a*19+v*13)*.016;const radius=j===0?4.7:(4.35-2.15*v)*(1+ridge+n*.045)+.12*Math.sin(v*Math.PI);const x=Math.cos(a)*radius,z=Math.sin(a)*radius;const y=j===0?height(x,z):.06-v*5.25+Math.sin(a*4+v*5)*.12;cliffPos.push(x,y,z);const band=.5+.5*Math.sin(v*47+Math.sin(a*5)*1.4);const c=new THREE.Color().setRGB(.16+n*.1+band*.035,.19+n*.11+band*.04,.23+n*.12+band*.045);cliffCol.push(c.r,c.g,c.b);cliffUv.push(i/around,v)}}
 for(let j=0;j<levels;j++)for(let i=0;i<around;i++){const a=j*(around+1)+i,b=a+1,c=a+around+1,d=c+1;cliffIdx.push(a,b,c,b,d,c)}
 const cliffGeo=new THREE.BufferGeometry();cliffGeo.setAttribute('position',new THREE.Float32BufferAttribute(cliffPos,3));cliffGeo.setAttribute('color',new THREE.Float32BufferAttribute(cliffCol,3));cliffGeo.setAttribute('uv',new THREE.Float32BufferAttribute(cliffUv,2));cliffGeo.setIndex(cliffIdx);cliffGeo.computeVertexNormals();const cliffMat=mat(0xffffff,.95);cliffMat.vertexColors=true;cliffMat.side=THREE.DoubleSide;const cliff=new THREE.Mesh(cliffGeo,cliffMat);cliff.castShadow=true;cliff.receiveShadow=true;world.add(cliff);
 // Natural rock shelves follow the cliff contour.
@@ -115,7 +115,22 @@ for(let band=0;band<4;band++){const group=new THREE.Group();const count=36-band*
 // Fine grass tufts, curved blades, colour variation. No upright cone forest.
 const bladeGeo=new THREE.BufferGeometry();bladeGeo.setAttribute('position',new THREE.Float32BufferAttribute([-.025,0,0,.025,0,0,-.02,.13,.025,.02,.13,.025,-.008,.27,.07,.008,.27,.07,0,.36,.12],3));bladeGeo.setIndex([0,1,2,1,3,2,2,3,4,3,5,4,4,5,6]);bladeGeo.computeVertexNormals();
 const grassMat=mat(0x9aa77d,.94,0,{side:THREE.DoubleSide});const grass=new THREE.InstancedMesh(bladeGeo,grassMat,Math.floor((mobile?1250:2600)));const dummy=new THREE.Object3D();
-for(let i=0;i<grass.count;i++){const a=rng()*Math.PI*2,r=Math.sqrt(rng())*4.35,x=Math.cos(a)*r,z=Math.sin(a)*r;dummy.position.set(x,height(x,z)+.015,z);dummy.rotation.set((rng()-.5)*.38,rng()*Math.PI*2,(rng()-.5)*.5);const s=.55+rng()*.8;dummy.scale.set(s,s*(.7+rng()*.6),s);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);grass.setColorAt(i,new THREE.Color().setHSL(.19+rng()*.065,.19+rng()*.2,.24+rng()*.2))}grass.castShadow=true;world.add(grass);
+let grassUsed=0;
+function nearPath(x,z){if(z<2.48||z>4.95)return false;const step=clamp(Math.round((z-2.7)/.17),0,12),pathX=Math.sin(step*.72)*.22;return Math.abs(x-pathX)<.34}
+function reservedForArchitecture(x,z){
+  const shrineZone=Math.abs(x)<1.82&&Math.abs(z+1.55)<1.28;
+  const gateZone=Math.abs(x)<1.62&&Math.abs(z-1.55)<.42;
+  const approach=Math.abs(x)<.43&&z>.9&&z<2.8;
+  return shrineZone||gateZone||approach||nearPath(x,z);
+}
+for(let i=0;i<grass.count;i++){
+  const a=rng()*Math.PI*2,r=Math.sqrt(rng())*4.35,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(reservedForArchitecture(x,z))continue;
+  dummy.position.set(x,height(x,z)+.015,z);dummy.rotation.set((rng()-.5)*.38,rng()*Math.PI*2,(rng()-.5)*.5);
+  const s=.55+rng()*.8;dummy.scale.set(s,s*(.7+rng()*.6),s);dummy.updateMatrix();
+  grass.setMatrixAt(grassUsed,dummy.matrix);grass.setColorAt(grassUsed,new THREE.Color().setHSL(.19+rng()*.065,.19+rng()*.2,.24+rng()*.2));grassUsed++;
+}
+grass.count=grassUsed;grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;grass.castShadow=true;world.add(grass);
 
 // Satellite islets: layered floating rock forms add scale and depth around the main island.
 const satellites=[];
@@ -152,7 +167,7 @@ const petalShape=new THREE.Shape();petalShape.moveTo(0,0);petalShape.bezierCurve
 const blossom=mat(0xffffff,.72,0,{side:THREE.DoubleSide,vertexColors:true});
 function branchBetween(parent,a,b,r1,r2,material){const d=new THREE.Vector3().subVectors(b,a),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),8),material);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;parent.add(mesh)}
 function makeTree(x,z,scale=1,pink=true){const tree=new THREE.Group();tree.position.set(x,height(x,z),z);tree.scale.setScalar(scale);world.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.16,2.15,12,5),wood);trunk.position.y=1.05;trunk.castShadow=true;tree.add(trunk);const tips=[];for(let b=0;b<8;b++){const a=b*Math.PI*2/8+rng()*.3,base=new THREE.Vector3(Math.cos(a)*.12,.65+rng()*.65,Math.sin(a)*.12),tip=new THREE.Vector3(Math.cos(a)*(.68+rng()*.3),1.65+rng()*.75,Math.sin(a)*(.68+rng()*.3));branchBetween(tree,base,tip,.07,.018,wood);tips.push(tip)}
-const count=pink?210:130,inst=new THREE.InstancedMesh(leafGeo,blossom,count),palette=pink?[0xd88ca2,0xe9adba,0xf1c9c8,0xc87591,0xf4d9ce]:[0x58755e,0x78916c,0x9ba77a];for(let i=0;i<count;i++){const tip=tips[i%tips.length],a=rng()*Math.PI*2,r=Math.pow(rng(),.7)*.82;dummy.position.set(tip.x+Math.cos(a)*r,tip.y+(rng()-.5)*.62,tip.z+Math.sin(a)*r);dummy.rotation.set((rng()-.5)*.6,rng()*Math.PI*2,(rng()-.5)*.6);const s=.55+rng()*.8;dummy.scale.set(s,s,s);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);inst.setColorAt(i,new THREE.Color(palette[i%palette.length]))}
+const count=pink?210:130,inst=new THREE.InstancedMesh(leafGeo,blossom,count),palette=pink?[0xd88ca2,0xe9adba,0xf1c9c8,0xc87591,0xf4d9ce]:[0x58755e,0x78916c,0x9ba77a];for(let i=0;i<count;i++){const tip=tips[i%tips.length],a=rng()*Math.PI*2,r=Math.pow(rng(),.7)*.82;dummy.position.set(tip.x+Math.cos(a)*r,tip.y+(rng()-.5)*.62,tip.z+Math.sin(a)*r);const outward=new THREE.Vector3(dummy.position.x-tip.x,.22,dummy.position.z-tip.z).normalize();dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),outward);dummy.rotateY(rng()*Math.PI*2);dummy.rotateZ((rng()-.5)*.22);const s=.55+rng()*.8;dummy.scale.set(s,s,s);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);inst.setColorAt(i,new THREE.Color(palette[i%palette.length]))}
 // Tiny blossom clusters around branch tips soften the canopy silhouette.
 const clusterGeo=new THREE.IcosahedronGeometry(.115,1);
 const clusterMats=[0xf4cbd0,0xe7a9b8,0xffe1dc].map(c=>mat(c,.68,0,{emissive:c,emissiveIntensity:.055}));
@@ -209,11 +224,28 @@ for(const sx of [-1,1])for(const sz of [-1,1]){
 }
 const eave=new THREE.Mesh(new THREE.CylinderGeometry(.31,.25,.09,8),darkStone);eave.position.y=1.25;g.add(eave);
 const finial=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),gold);finial.position.y=1.42;g.add(finial);
-const light=new THREE.PointLight(0xffbd78,0,6,2);light.position.y=.92;g.add(light);lanterns.push({light,glass,lit:false,phase:rng()*6})}
+const light=new THREE.PointLight(0xffbd78,0,6,2);light.position.y=.92;g.add(light);const lantern={light,glass,lit:false,phase:rng()*6};lanterns.push(lantern);
+const pick=new THREE.Mesh(new THREE.SphereGeometry(.39,12,10),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+pick.position.y=.94;pick.userData.lantern=lantern;g.add(pick);targets.push(pick);
+}
 
 // Waterfall ribbons with soft animated flow and mist.
 const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 vUv;void main(){float edge=smoothstep(0.,.12,vUv.x)*(1.-smoothstep(.88,1.,vUv.x));float flow=sin(vUv.y*17.-time*2.2+sin(vUv.x*8.)*1.2)*.5+.5;float shimmer=sin(vUv.y*39.-time*3.+vUv.x*11.)*.5+.5;float alpha=edge*(.13+.22*flow+.09*shimmer)*(1.-smoothstep(.76,1.,vUv.y));vec3 c=mix(vec3(.12,.34,.46),vec3(.72,.88,.92),.35+flow*.4);gl_FragColor=vec4(c,alpha);}'});
-for(let i=0;i<4;i++){const a=i*Math.PI/2+.4,x=Math.cos(a)*3.55,z=Math.sin(a)*3.55;const f=new THREE.Mesh(new THREE.PlaneGeometry(1.8,5.0,24,48),waterMat);f.position.set(x,-2.48,z);f.rotation.y=-a;world.add(f)}
+// Curved waterfall sheets wrap over the cliff edge instead of hanging as flat planes.
+for(let side=0;side<4;side++){
+  const a=side*Math.PI/2+.4,verts=[],uv=[],idx=[],rows=42,cols=18;
+  for(let j=0;j<=rows;j++){
+    const t=j/rows,rad=3.92+.62*t,width=1.78*(1-.18*t),y=.02-5.02*t;
+    for(let k=0;k<=cols;k++){
+      const u=k/cols*2-1,angOffset=u*width/(2*rad),ang=a+angOffset;
+      const bend=Math.sin(t*Math.PI)*.13;
+      verts.push(Math.cos(ang)*(rad+bend),y,Math.sin(ang)*(rad+bend));uv.push(k/cols,t);
+    }
+  }
+  for(let j=0;j<rows;j++)for(let k=0;k<cols;k++){const p=j*(cols+1)+k;idx.push(p,p+cols+1,p+1,p+1,p+cols+1,p+cols+2)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const f=new THREE.Mesh(geo,waterMat);f.renderOrder=2;world.add(f);
+}
 // Thin luminous rivulets layered over the broad water veils.
 const streamMat=new THREE.MeshBasicMaterial({color:0xb9e5ed,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false});
 for(let side=0;side<4;side++){
@@ -243,7 +275,7 @@ const petalsN=mobile?110:220,petalPos=new Float32Array(petalsN*3);for(let i=0;i<
 // Interaction: only a deliberate tap/click activates a lantern.
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null,lit=0,spin=true,audio=null,toastTimer;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
-renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9){down=null;return}down=null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(targets);if(!hit.length)return;const l=lanterns.find(v=>v.glass===hit[0].object);if(!l||l.lit)return;l.lit=true;lit++;l.light.intensity=13;l.glass.material=mat(0xffd69a,.25,0,{emissive:0xffa64d,emissiveIntensity:1.6,transparent:true,opacity:.95});$('#count').textContent=lit;$('#progress').style.width=(lit/5*100)+'%';$('#toast').textContent=lit===5?'五盏心愿灯全部点亮，愿光一直陪伴你。':'一盏星灯，照亮一份心愿';$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2100);if(audio)chime()});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9){down=null;return}down=null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(targets);if(!hit.length)return;const l=hit[0].object.userData.lantern||lanterns.find(v=>v.glass===hit[0].object);if(!l||l.lit)return;l.lit=true;lit++;l.light.intensity=13;l.glass.material=mat(0xffd69a,.25,0,{emissive:0xffa64d,emissiveIntensity:1.6,transparent:true,opacity:.95});$('#count').textContent=lit;$('#progress').style.width=(lit/5*100)+'%';$('#toast').textContent=lit===5?'五盏心愿灯全部点亮，愿光一直陪伴你。':'一盏星灯，照亮一份心愿';$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2100);if(audio)chime()});
 function chime(){if(!audio)return;const ctx=audio,now=ctx.currentTime;[880,1320].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(i?.025:.055,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+1.5+i*.3);o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+1.8)})}
 $('#sound').onclick=()=>{if(!audio){audio=new AudioContext();$('#sound').textContent='♫';const master=audio.createGain();master.gain.value=.045;master.connect(audio.destination);const notes=[392,523.25,659.25,587.33,440,523.25,783.99,659.25];let step=0;const play=()=>{if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=notes[step++%notes.length];g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.18,audio.currentTime+.12);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+2.2);o.connect(g).connect(master);o.start();o.stop(audio.currentTime+2.3)};play();audio._timer=setInterval(play,1650)}else if(audio.state==='running'){audio.suspend();$('#sound').textContent='♪'}else{audio.resume();$('#sound').textContent='♫'}};
 $('#reset').onclick=()=>{camera.position.set(11.8,8.1,14.8);controls.target.set(0,-.45,0);controls.update()};
