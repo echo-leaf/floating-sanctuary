@@ -19,7 +19,7 @@
 <div id="world"></div>
 <div class="ui top"><div class="brand"><div class="sigil">✧</div><div><h1>浮光之屿</h1><small>ISLE OF LIGHT · A QUIET WORLD</small></div></div><div class="actions"><button class="glass" id="sound" aria-label="声音">♫</button><button class="glass" id="reset" aria-label="重置视角">↺</button><button class="glass" id="perf" aria-label="性能监测">FPS</button><button class="glass" id="full" aria-label="全屏">⛶</button></div></div>
 <div class="ui bottom"><div class="glass objective"><div class="eyebrow">THE FIVE WISH LIGHTS</div><div class="counter"><strong id="count">0</strong><span>/ 5 已唤醒</span></div><div class="progress"><i id="progress"></i></div></div><div class="help">拖动 · 环视岛屿<br><span class="desktop">滚轮 · 缩放视野　</span>双指 · 缩放<br>触碰星灯 · 点亮心愿</div></div>
-<div class="asset-credit">模型署名：Poly by Google（Pagoda）、sugamo（Torii）· CC BY 3.0；Quaternius（Rocks）· CC0；Khronos（Lantern）· CC0</div><div class="toast" id="toast">一盏星灯，照亮一份心愿</div><div id="perfPanel" class="glass" aria-live="polite"><div class="perfHead">实时性能监测 <span>WEBGL</span></div><div class="perfGrid"><div><b id="perfFps">--</b><small>FPS</small></div><div><b id="perfMs">--</b><small>帧耗时 ms</small></div><div><b id="perfCalls">--</b><small>Draw Calls</small></div><div><b id="perfTris">--</b><small>三角形</small></div><div><b id="perfGeo">--</b><small>几何体</small></div><div><b id="perfTex">--</b><small>纹理</small></div></div><div class="perfNote">统计为当前浏览器渲染数据；显存数值为资源数量，不是 MB。</div></div>
+<div class="asset-credit">模型署名：Poly by Google（Cherry tree、Maple tree、Pagoda）、sugamo（Torii）· CC BY 3.0；Quaternius（Rocks）· CC0；Khronos（Lantern）· CC0</div><div class="toast" id="toast">一盏星灯，照亮一份心愿</div><div id="perfPanel" class="glass" aria-live="polite"><div class="perfHead">实时性能监测 <span>WEBGL</span></div><div class="perfGrid"><div><b id="perfFps">--</b><small>FPS</small></div><div><b id="perfMs">--</b><small>帧耗时 ms</small></div><div><b id="perfCalls">--</b><small>Draw Calls</small></div><div><b id="perfTris">--</b><small>三角形</small></div><div><b id="perfGeo">--</b><small>几何体</small></div><div><b id="perfTex">--</b><small>纹理</small></div></div><div class="perfNote">统计为当前浏览器渲染数据；显存数值为资源数量，不是 MB。</div></div>
 <div id="loading"><div class="loadbox"><div class="loadmark">✧</div><div class="loadtitle">浮光之屿</div><div class="loadsub">A LITTLE WORLD BETWEEN CLOUDS</div><div class="loadtrack"><i id="loadbar"></i></div><div class="loadstate" id="loadstate">正在唤醒世界…</div></div></div>
 <script type="module">
 import * as THREE from 'three';
@@ -183,35 +183,13 @@ for(const tip of tips)for(let j=0;j<3;j++){
 }
 inst.castShadow=true;tree.add(inst);return tree}
 setLoad(42,'正在生长樱花与林木…');await new Promise(r=>requestAnimationFrame(r));
+// Hand-built trees are retained only as an offline fallback.
 const fallbackCherryTrees=[
   makeTree(-2.65,-.45,1.12,true),
   makeTree(2.55,-.9,.9,true),
   makeTree(2.25,2.05,.75,true)
 ];
 const fallbackGreenTree=makeTree(-2.05,2.3,.84,false);
-// EZ-Tree (MIT) replaces the complete tree set after successful generation.
-// The hand-built trees remain visible until every replacement is ready.
-const ezTrees=[];
-import('https://esm.sh/@dgreenheck/ez-tree@1.1.0?external=three').then(({Tree})=>{
-  const specs=[
-    {x:-2.65,z:-.45,scale:.105,seed:41,tint:0xd58da7,count:760},
-    {x:2.55,z:-.9,scale:.092,seed:57,tint:0xe5a9b8,count:720},
-    {x:2.25,z:2.05,scale:.082,seed:73,tint:0xd98fa9,count:650},
-    {x:-2.05,z:2.3,scale:.086,seed:87,tint:0x82956e,count:520},
-    {x:3.05,z:-2.35,scale:.082,seed:103,tint:0x879b73,count:480}
-  ];
-  const replacements=[];
-  for(const spec of specs){
-    const tree=new Tree();tree.loadPreset('Ash Medium');tree.options.seed=spec.seed;tree.options.trunk.length=12;tree.options.branch.levels=3;tree.options.leaves.count=spec.count;tree.options.bark.tint=0x665044;tree.options.leaves.tint=spec.tint;
-    tree.generateLODs([{distance:0,detail:{}},{distance:12,hysteresis:.08,detail:{sectionStride:2,segmentFactor:.78,leafStride:2,leafScale:1.2,billboard:'single'}},{distance:26,hysteresis:.08,detail:{sectionStride:3,segmentFactor:.58,leafStride:3,leafScale:1.42,billboard:'single'}}]);
-    tree.position.set(spec.x,height(spec.x,spec.z),spec.z);tree.scale.setScalar(spec.scale);world.add(tree);replacements.push(tree);
-  }
-  // Swap atomically: never leave a half-loaded forest or a blank canopy.
-  replacements.forEach(tree=>ezTrees.push(tree));
-  fallbackCherryTrees.forEach(tree=>tree.visible=false);
-  fallbackGreenTree.visible=false;
-  console.info('EZ-Tree forest ready:',ezTrees.length);
-}).catch(error=>console.warn('EZ-Tree unavailable; keeping the built-in forest.',error));
 
 // Shrine pavilion with layered curved eaves and visible timber structure.
 function beam(parent,w,h,d,material,x,y,z,rot=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -319,6 +297,57 @@ function fittedAsset(source,width){
   model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   model.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
   holder.add(model);return holder;
+}
+// Replace the stylised procedural canopy with authored cherry and maple tree assets.
+const treeSpecs=[
+  {path:'nature/trees/tree_cherry_1.glb',x:-2.65,z:-.45,height:3.55,rotation:.2},
+  {path:'nature/trees/tree_cherry_1.glb',x:2.55,z:-.9,height:3.15,rotation:2.0},
+  {path:'nature/trees/tree_cherry_1.glb',x:2.25,z:2.05,height:2.85,rotation:4.1},
+  {path:'nature/trees/tree_cherry_1.glb',x:3.05,z:-2.35,height:2.9,rotation:5.2},
+  {path:'nature/trees/tree_maple_1.glb',x:-2.05,z:2.3,height:3.25,rotation:3.1}
+];
+let loadedTrees=0;
+const treeSources=new Map();
+for(const spec of treeSpecs){
+  if(treeSources.has(spec.path)){
+    const source=treeSources.get(spec.path);
+    const model=source.clone(true);
+    const box=new THREE.Box3().setFromObject(source),size=box.getSize(new THREE.Vector3());
+    const scale=spec.height/Math.max(size.y,.001);
+    model.scale.setScalar(scale);
+    model.position.set(0,height(spec.x,spec.z)-box.min.y*scale,0);
+    model.rotation.y=spec.rotation;
+    model.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
+    world.add(model);loadedTrees++;
+    if(loadedTrees===treeSpecs.length){
+      fallbackCherryTrees.forEach(tree=>tree.visible=false);fallbackGreenTree.visible=false;
+      console.info('Authored tree assets ready:',loadedTrees);
+    }
+  }else{
+    loadSceneAsset(spec.path,source=>{
+      treeSources.set(spec.path,source);
+      const box=new THREE.Box3().setFromObject(source),size=box.getSize(new THREE.Vector3());
+      const scale=spec.height/Math.max(size.y,.001),model=source.clone(true);
+      model.scale.setScalar(scale);
+      model.position.set(0,height(spec.x,spec.z)-box.min.y*scale,0);
+      model.rotation.y=spec.rotation;
+      model.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
+      world.add(model);loadedTrees++;
+      // Load remaining copies of this same tree species.
+      for(const next of treeSpecs.filter(t=>t.path===spec.path).slice(1)){
+        const copy=source.clone(true),copyScale=next.height/Math.max(size.y,.001);
+        copy.scale.setScalar(copyScale);
+        copy.position.set(0,height(next.x,next.z)-box.min.y*copyScale,0);
+        copy.rotation.y=next.rotation;
+        copy.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
+        world.add(copy);loadedTrees++;
+      }
+      if(loadedTrees===treeSpecs.length){
+        fallbackCherryTrees.forEach(tree=>tree.visible=false);fallbackGreenTree.visible=false;
+        console.info('Authored tree assets ready:',loadedTrees);
+      }
+    });
+  }
 }
 loadSceneAsset('structures/bld_pagoda_red.glb',source=>{
   const model=fittedAsset(source,2.9);model.position.set(0,.42,-1.55);world.add(model);shrine.visible=false;
