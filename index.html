@@ -187,6 +187,7 @@ import('https://esm.sh/@dgreenheck/ez-tree@1.1.0?external=three').then(({Tree})=
     tree.generateLODs([{distance:0,detail:{}},{distance:12,hysteresis:.08,detail:{sectionStride:2,segmentFactor:.78,leafStride:2,leafScale:1.2,billboard:'single'}},{distance:26,hysteresis:.08,detail:{sectionStride:3,segmentFactor:.58,leafStride:3,leafScale:1.42,billboard:'single'}}]);
     tree.position.set(spec.x,height(spec.x,spec.z),spec.z);tree.scale.setScalar(spec.scale);world.add(tree);ezTrees.push(tree);
   }
+  fallbackGreenTree.visible=false;
 }).catch(error=>console.warn('EZ-Tree unavailable; keeping the built-in tree.',error));
 
 // Shrine pavilion with layered curved eaves and visible timber structure.
