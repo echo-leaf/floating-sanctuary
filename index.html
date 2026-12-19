@@ -71,6 +71,23 @@ const rim=new THREE.DirectionalLight(0x8db8dc,1.5);rim.position.set(7,7,-10);sce
 const world=new THREE.Group();scene.add(world);
 const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const stone=mat(0x555d64,.94),darkStone=mat(0x35414a,.96),moss=mat(0x536b58,.98),wood=mat(0x60483c,.78),red=mat(0x843e3c,.52),gold=mat(0xcaa46b,.3,.55),paper=mat(0xf1d8a9,.62,0,{emissive:0x9b632e,emissiveIntensity:.12});
+
+function makeSurfaceTexture(kind){
+  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const q=c.getContext('2d');q.fillStyle=kind==='wood'?'#827064':'#858b8b';q.fillRect(0,0,512,512);
+  for(let i=0;i<12500;i++){
+    const x=Math.random()*512,y=Math.random()*512,v=Math.floor(90+Math.random()*115),a=.035+Math.random()*.16;
+    q.fillStyle=kind==='wood'?'rgba('+v+','+Math.floor(v*.76)+','+Math.floor(v*.59)+','+a+')':'rgba('+v+','+v+','+v+','+a+')';
+    if(kind==='wood')q.fillRect(x,y,1+Math.random()*2,8+Math.random()*42);
+    else{q.beginPath();q.arc(x,y,Math.random()*2.4,0,Math.PI*2);q.fill()}
+  }
+  if(kind==='wood')for(let i=0;i<38;i++){const y=Math.random()*512;q.strokeStyle='rgba(43,29,23,.12)';q.lineWidth=.5+Math.random()*1.5;q.beginPath();q.moveTo(0,y);q.bezierCurveTo(150,y-8,340,y+8,512,y+Math.sin(i)*5);q.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='wood'?1.2:2.4,kind==='wood'?1:2.4);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const rockTexture=makeSurfaceTexture('rock'),woodTexture=makeSurfaceTexture('wood');
+stone.map=rockTexture;darkStone.map=rockTexture;moss.map=rockTexture;wood.map=woodTexture;
+stone.needsUpdate=darkStone.needsUpdate=moss.needsUpdate=wood.needsUpdate=true;
+
 const rng=(()=>{let s=72819;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}})();
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function noise(x,z){const a=Math.sin(x*127.1+z*311.7)*43758.5453;return a-Math.floor(a)}
@@ -135,7 +152,16 @@ const petalShape=new THREE.Shape();petalShape.moveTo(0,0);petalShape.bezierCurve
 const blossom=mat(0xffffff,.72,0,{side:THREE.DoubleSide,vertexColors:true});
 function branchBetween(parent,a,b,r1,r2,material){const d=new THREE.Vector3().subVectors(b,a),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),8),material);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;parent.add(mesh)}
 function makeTree(x,z,scale=1,pink=true){const tree=new THREE.Group();tree.position.set(x,height(x,z),z);tree.scale.setScalar(scale);world.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.16,2.15,12,5),wood);trunk.position.y=1.05;trunk.castShadow=true;tree.add(trunk);const tips=[];for(let b=0;b<8;b++){const a=b*Math.PI*2/8+rng()*.3,base=new THREE.Vector3(Math.cos(a)*.12,.65+rng()*.65,Math.sin(a)*.12),tip=new THREE.Vector3(Math.cos(a)*(.68+rng()*.3),1.65+rng()*.75,Math.sin(a)*(.68+rng()*.3));branchBetween(tree,base,tip,.07,.018,wood);tips.push(tip)}
-const count=pink?210:130,inst=new THREE.InstancedMesh(leafGeo,blossom,count),palette=pink?[0xd88ca2,0xe9adba,0xf1c9c8,0xc87591,0xf4d9ce]:[0x58755e,0x78916c,0x9ba77a];for(let i=0;i<count;i++){const tip=tips[i%tips.length],a=rng()*Math.PI*2,r=Math.pow(rng(),.7)*.82;dummy.position.set(tip.x+Math.cos(a)*r,tip.y+(rng()-.5)*.62,tip.z+Math.sin(a)*r);dummy.rotation.set((rng()-.5)*.6,rng()*Math.PI*2,(rng()-.5)*.6);const s=.55+rng()*.8;dummy.scale.set(s,s,s);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);inst.setColorAt(i,new THREE.Color(palette[i%palette.length]))}inst.castShadow=true;tree.add(inst);return tree}
+const count=pink?210:130,inst=new THREE.InstancedMesh(leafGeo,blossom,count),palette=pink?[0xd88ca2,0xe9adba,0xf1c9c8,0xc87591,0xf4d9ce]:[0x58755e,0x78916c,0x9ba77a];for(let i=0;i<count;i++){const tip=tips[i%tips.length],a=rng()*Math.PI*2,r=Math.pow(rng(),.7)*.82;dummy.position.set(tip.x+Math.cos(a)*r,tip.y+(rng()-.5)*.62,tip.z+Math.sin(a)*r);dummy.rotation.set((rng()-.5)*.6,rng()*Math.PI*2,(rng()-.5)*.6);const s=.55+rng()*.8;dummy.scale.set(s,s,s);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);inst.setColorAt(i,new THREE.Color(palette[i%palette.length]))}
+// Tiny blossom clusters around branch tips soften the canopy silhouette.
+const clusterGeo=new THREE.IcosahedronGeometry(.115,1);
+const clusterMats=[0xf4cbd0,0xe7a9b8,0xffe1dc].map(c=>mat(c,.68,0,{emissive:c,emissiveIntensity:.055}));
+for(const tip of tips)for(let j=0;j<3;j++){
+  const bloom=new THREE.Mesh(clusterGeo,clusterMats[j]);
+  bloom.position.set(tip.x+(rng()-.5)*.42,tip.y+(rng()-.5)*.3,tip.z+(rng()-.5)*.42);
+  bloom.scale.set(.8+rng()*.7,.7+rng()*.6,.8+rng()*.7);tree.add(bloom);
+}
+inst.castShadow=true;tree.add(inst);return tree}
 setLoad(42,'正在生长樱花与林木…');await new Promise(r=>requestAnimationFrame(r));
 makeTree(-2.65,-.45,1.12,true);makeTree(2.55,-.9,.9,true);makeTree(2.25,2.05,.75,true);makeTree(-2.05,2.3,.84,false);
 
@@ -151,6 +177,19 @@ roofWing(shrine,3.05,2.35,1.78);beam(shrine,3.12,.1,.13,red,0,1.82,1.08);beam(sh
 const ridge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,2.6,10),gold);ridge.rotation.z=Math.PI/2;ridge.position.set(0,2.12,0);shrine.add(ridge);
 const crest=new THREE.Mesh(new THREE.ConeGeometry(.24,.5,4),gold);crest.position.set(0,2.28,0);crest.rotation.y=Math.PI/4;shrine.add(crest);
 for(let i=0;i<4;i++){const slat=beam(shrine,1.2,.035,.035,gold,0,.55+i*.19,.77);slat.material=gold}
+// Overlapping ceramic roof tiles, exposed rafters and a timber lattice.
+const tileMat=mat(0x263b49,.34,.28),tileEdge=mat(0x53636a,.42,.2);
+for(let row=0;row<5;row++)for(let col=0;col<13;col++){
+  const x=(col-6)*.235,z=(row-2)*.405,slope=Math.abs(z)/1.1;
+  const tile=new THREE.Mesh(new THREE.BoxGeometry(.222,.052,.39),col%3===0?tileEdge:tileMat);
+  tile.position.set(x,1.91-slope*.035,z);tile.rotation.x=Math.sign(z)*-.055;tile.castShadow=true;tile.receiveShadow=true;shrine.add(tile);
+}
+for(let i=0;i<9;i++)beam(shrine,.075,.12,1.72,wood,(i-4)*.32,1.76,0);
+for(let i=0;i<5;i++)beam(shrine,.055,.78,.055,wood,-.72+i*.36,.91,.79);
+beam(shrine,1.55,.07,.09,red,0,1.34,.82);
+const ridgeCaps=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,2.82,12),tileEdge);
+ridgeCaps.rotation.z=Math.PI/2;ridgeCaps.position.set(0,2.17,0);ridgeCaps.castShadow=true;shrine.add(ridgeCaps);
+
 
 // Torii gate and winding stepping stones.
 const gate=new THREE.Group();gate.position.set(0,.36,1.55);world.add(gate);
@@ -160,11 +199,38 @@ for(let i=0;i<13;i++){const z=2.7+i*.17,x=Math.sin(i*.72)*.22;const p=new THREE.
 
 // Five hand-built lanterns; click targets are the warm glass panels.
 const lanterns=[],targets=[];const lanternPositions=[[-3.1,-1.8],[3.2,-1.55],[-3.55,1.45],[3.35,1.45],[0,3.65]];
-for(let i=0;i<5;i++){const [x,z]=lanternPositions[i],g=new THREE.Group();g.position.set(x,height(x,z),z);world.add(g);const base=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,.35,8),stone);base.position.y=.18;base.castShadow=true;g.add(base);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.48,8),darkStone);stem.position.y=.55;g.add(stem);const glass=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),paper);glass.scale.set(.85,1.2,.85);glass.position.y=.94;glass.castShadow=true;g.add(glass);targets.push(glass);const cap=new THREE.Mesh(new THREE.ConeGeometry(.32,.2,8),gold);cap.position.y=1.22;g.add(cap);const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,6,18),gold);ring.rotation.x=Math.PI/2;ring.position.y=.68;g.add(ring);const light=new THREE.PointLight(0xffbd78,0,6,2);light.position.y=.92;g.add(light);lanterns.push({light,glass,lit:false,phase:rng()*6})}
+for(let i=0;i<5;i++){const [x,z]=lanternPositions[i],g=new THREE.Group();g.position.set(x,height(x,z),z);world.add(g);const base=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,.35,8),stone);base.position.y=.18;base.castShadow=true;g.add(base);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.48,8),darkStone);stem.position.y=.55;g.add(stem);const glass=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),paper);glass.scale.set(.85,1.2,.85);glass.position.y=.94;glass.castShadow=true;g.add(glass);targets.push(glass);const cap=new THREE.Mesh(new THREE.ConeGeometry(.32,.2,8),gold);cap.position.y=1.22;g.add(cap);const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,6,18),gold);ring.rotation.x=Math.PI/2;ring.position.y=.68;g.add(ring);
+// Stepped base, framed light chamber and pagoda-style cap.
+const foot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.27,.09,8),darkStone);foot.position.y=.035;g.add(foot);
+const frameMat=mat(0x6e5a47,.72);
+for(const sx of [-1,1])for(const sz of [-1,1]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.035,.48,.035),frameMat);
+  post.position.set(sx*.17,.94,sz*.17);g.add(post);
+}
+const eave=new THREE.Mesh(new THREE.CylinderGeometry(.31,.25,.09,8),darkStone);eave.position.y=1.25;g.add(eave);
+const finial=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),gold);finial.position.y=1.42;g.add(finial);
+const light=new THREE.PointLight(0xffbd78,0,6,2);light.position.y=.92;g.add(light);lanterns.push({light,glass,lit:false,phase:rng()*6})}
 
 // Waterfall ribbons with soft animated flow and mist.
 const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 vUv;void main(){float edge=smoothstep(0.,.12,vUv.x)*(1.-smoothstep(.88,1.,vUv.x));float flow=sin(vUv.y*17.-time*2.2+sin(vUv.x*8.)*1.2)*.5+.5;float shimmer=sin(vUv.y*39.-time*3.+vUv.x*11.)*.5+.5;float alpha=edge*(.13+.22*flow+.09*shimmer)*(1.-smoothstep(.76,1.,vUv.y));vec3 c=mix(vec3(.12,.34,.46),vec3(.72,.88,.92),.35+flow*.4);gl_FragColor=vec4(c,alpha);}'});
 for(let i=0;i<4;i++){const a=i*Math.PI/2+.4,x=Math.cos(a)*3.55,z=Math.sin(a)*3.55;const f=new THREE.Mesh(new THREE.PlaneGeometry(1.8,5.0,24,48),waterMat);f.position.set(x,-2.48,z);f.rotation.y=-a;world.add(f)}
+// Thin luminous rivulets layered over the broad water veils.
+const streamMat=new THREE.MeshBasicMaterial({color:0xb9e5ed,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false});
+for(let side=0;side<4;side++){
+  const a=side*Math.PI/2+.4,rad=3.58;
+  for(let k=0;k<7;k++){
+    const offset=(k-3)*.19;
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(Math.cos(a)*rad-Math.sin(a)*offset,.02,Math.sin(a)*rad+Math.cos(a)*offset),
+      new THREE.Vector3(Math.cos(a)*(rad+.12)-Math.sin(a)*offset,-1.25,Math.sin(a)*(rad+.12)+Math.cos(a)*offset),
+      new THREE.Vector3(Math.cos(a)*(rad+.18)-Math.sin(a)*offset,-3.05,Math.sin(a)*(rad+.18)+Math.cos(a)*offset),
+      new THREE.Vector3(Math.cos(a)*(rad+.42)-Math.sin(a)*offset,-4.85,Math.sin(a)*(rad+.42)+Math.cos(a)*offset)
+    ]);
+    const ribbon=new THREE.Mesh(new THREE.TubeGeometry(curve,34,.012+(k%3)*.006,5,false),streamMat);
+    ribbon.renderOrder=3;world.add(ribbon);
+  }
+}
+
 const mistN=mobile?180:380,mistPos=new Float32Array(mistN*3);for(let i=0;i<mistN;i++){const a=rng()*Math.PI*2,r=3.1+rng()*1.6;mistPos[i*3]=Math.cos(a)*r;mistPos[i*3+1]=-rng()*4.8;mistPos[i*3+2]=Math.sin(a)*r}const mistGeo=new THREE.BufferGeometry();mistGeo.setAttribute('position',new THREE.BufferAttribute(mistPos,3));const mist=new THREE.Points(mistGeo,new THREE.PointsMaterial({color:0xc4dce5,size:.055,transparent:true,opacity:.42,depthWrite:false}));world.add(mist);
 
 // Soft cloud sea, distant atmospheric silhouettes and a restrained moon halo.
