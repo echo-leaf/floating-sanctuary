@@ -72,7 +72,7 @@ function fbm(x,z){let v=0,a=.5,f=1;for(let i=0;i<4;i++){v+=noise(x*f,z*f)*a;f*=2
 function heightAt(x,z){const r=Math.hypot(x,z),edge=clamp((4.35-r)/.72,0,1);const n=fbm(x*.72+13,z*.72-7);return .35+edge*(.2+n*.38)+.10*Math.sin(x*1.5+z*.7)*Math.sin(z*1.8);}
 const N=150,verts=[],colors=[],indices=[];
 for(let iz=0;iz<=N;iz++)for(let ix=0;ix<=N;ix++){const x=(ix/N*2-1)*4.7,z=(iz/N*2-1)*4.7,r=Math.hypot(x,z);const y=heightAt(x,z);verts.push(x,y,z);const slope=clamp((r-3.15)/1.25,0,1);const h=fbm(x*1.4,z*1.4);const col=new THREE.Color().setRGB(.27+.18*h+.13*slope,.36+.18*h-.05*slope,.23+.13*h+.10*slope);colors.push(col.r,col.g,col.b);}
-for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;indices.push(a,c,b,b,c,d);}
+for(let z=0;z<N;z++)for(let x=0;x<N;x++){const a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;if(Math.hypot(x/N*2*4.7-4.7,z/N*2*4.7-4.7)<4.55 && Math.hypot((x+1)/N*2*4.7-4.7,(z+1)/N*2*4.7-4.7)<4.55){indices.push(a,c,b,b,c,d);}}
 const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
 const terrainMat=mat('#ffffff',.98);terrainMat.vertexColors=true;terrainMat.map=grassTex;terrainMat.bumpMap=grassTex;terrainMat.bumpScale=.09;
 const terrain=new THREE.Mesh(terrainGeo,terrainMat);terrain.receiveShadow=true;terrain.castShadow=true;world.add(terrain);
@@ -132,7 +132,7 @@ const sprayCount=Math.floor(420*quality),sprayPos=new Float32Array(sprayCount*3)
 const sprayGeo=new THREE.BufferGeometry();sprayGeo.setAttribute('position',new THREE.BufferAttribute(sprayPos,3));const spray=new THREE.Points(sprayGeo,new THREE.PointsMaterial({color:0xc6edff,size:.045,transparent:true,opacity:.65,depthWrite:false}));world.add(spray);
 // layered cloud ocean and far mountain silhouettes
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);
-const cloudMats=[mat('#f0e5e2',1,{transparent:true,opacity:.22,depthWrite:false}),mat('#d6e2ed',1,{transparent:true,opacity:.14,depthWrite:false})];
+const cloudMats=[mat('#f0e5e2',1,0,{transparent:true,opacity:.22,depthWrite:false}),mat('#d6e2ed',1,0,{transparent:true,opacity:.14,depthWrite:false})];
 for(let i=0;i<85;i++){const a=i*2.399,r=10+Math.random()*18;const cloud=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),cloudMats[i%2]);cloud.position.set(Math.cos(a)*r,-5+Math.sin(i*1.7)*1.6,Math.sin(a)*r);cloud.scale.set(2.1+Math.random()*3,.45+Math.random()*.55,1.5+Math.random()*2);cloudGroup.add(cloud);}
 const mountainMat=mat('#64788b',1);for(let i=0;i<12;i++){const a=i*.52,r=25+(i%3)*4,m=new THREE.Mesh(new THREE.ConeGeometry(2.5+Math.random()*2,6+Math.random()*7,7),mountainMat);m.position.set(Math.cos(a)*r,-1,Math.sin(a)*r);m.rotation.z=Math.PI;m.castShadow=true;scene.add(m);}
 const moon=new THREE.Mesh(new THREE.SphereGeometry(1.15,40,32),new THREE.MeshBasicMaterial({color:0xffe8d4}));moon.position.set(-14,15,-28);scene.add(moon);
