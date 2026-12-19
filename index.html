@@ -24,6 +24,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 
 const $=s=>document.querySelector(s), mobile=matchMedia('(max-width:700px)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent);
 const setLoad=(n,t)=>{$('#loadbar').style.width=n+'%';$('#loadstate').textContent=t};
@@ -32,6 +33,19 @@ await new Promise(r=>requestAnimationFrame(r));
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x91a9b8,.0105);
+// Poly Haven CC0 HDRI: real-world image-based lighting for softer reflections.
+const hdriUrl='https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/venice_sunset_1k.hdr';
+new RGBELoader().setDataType(THREE.HalfFloatType).load(
+  hdriUrl,
+  texture=>{
+    texture.mapping=THREE.EquirectangularReflectionMapping;
+    scene.environment=texture;
+    scene.environmentIntensity=.42;
+    texture.colorSpace=THREE.LinearSRGBColorSpace;
+  },
+  undefined,
+  error=>console.warn('Poly Haven HDRI unavailable; using built-in lighting.',error)
+);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,240);
 camera.position.set(11.8,8.1,14.8);
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
