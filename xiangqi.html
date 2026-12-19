@@ -38,7 +38,7 @@ const values={K:10000,A:120,E:120,H:400,R:900,C:450,S:100};
 let b,turn='r',selected=null,options=[],history=[],ended=false,busy=false,flipped=false,lastMove=null,mode='human',analysisHistory=[],aiStopped=false,aiToken=0;
 const initial=[['bR',0,0],['bH',1,0],['bE',2,0],['bA',3,0],['bK',4,0],['bA',5,0],['bE',6,0],['bH',7,0],['bR',8,0],['bC',1,2],['bC',7,2],['bS',0,3],['bS',2,3],['bS',4,3],['bS',6,3],['bS',8,3],['rS',0,6],['rS',2,6],['rS',4,6],['rS',6,6],['rS',8,6],['rC',1,7],['rC',7,7],['rR',0,9],['rH',1,9],['rE',2,9],['rA',3,9],['rK',4,9],['rA',5,9],['rE',6,9],['rH',7,9],['rR',8,9]];
 const copy=board=>board.map(row=>row.map(p=>p?{...p}:null));
-function fresh(){aiToken++;aiStopped=true;b=Array.from({length:10},()=>Array(9).fill(null));initial.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];$('overlay').style.display='none';recordAnalysis();render();status('红方先行 · 请走棋');if(mode==='ai')startAI();}
+function fresh(){aiToken++;aiStopped=false;b=Array.from({length:10},()=>Array(9).fill(null));initial.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];$('overlay').style.display='none';recordAnalysis();render();status('红方先行 · 请走棋');if(mode==='ai')startAI();}
 function inside(x,y){return x>=0&&x<9&&y>=0&&y<10}
 function get(x,y){return inside(x,y)?b[y][x]:null}
 function palace(c,x,y){return x>=3&&x<=5&&(c==='r'?y>=7&&y<=9:y>=0&&y<=2)}
