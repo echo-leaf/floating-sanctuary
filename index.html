@@ -307,47 +307,25 @@ const treeSpecs=[
   {path:'nature/trees/tree_maple_1.glb',x:-2.05,z:2.3,height:3.25,rotation:3.1}
 ];
 let loadedTrees=0;
-const treeSources=new Map();
-for(const spec of treeSpecs){
-  if(treeSources.has(spec.path)){
-    const source=treeSources.get(spec.path);
-    const model=source.clone(true);
-    const box=new THREE.Box3().setFromObject(source),size=box.getSize(new THREE.Vector3());
-    const scale=spec.height/Math.max(size.y,.001);
-    model.scale.setScalar(scale);
-    model.position.set(0,height(spec.x,spec.z)-box.min.y*scale,0);
-    model.rotation.y=spec.rotation;
-    model.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
-    world.add(model);loadedTrees++;
-    if(loadedTrees===treeSpecs.length){
-      fallbackCherryTrees.forEach(tree=>tree.visible=false);fallbackGreenTree.visible=false;
-      console.info('Authored tree assets ready:',loadedTrees);
-    }
-  }else{
-    loadSceneAsset(spec.path,source=>{
-      treeSources.set(spec.path,source);
-      const box=new THREE.Box3().setFromObject(source),size=box.getSize(new THREE.Vector3());
-      const scale=spec.height/Math.max(size.y,.001),model=source.clone(true);
+for(const path of [...new Set(treeSpecs.map(spec=>spec.path))]){
+  loadSceneAsset(path,source=>{
+    source.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(source);
+    const size=bounds.getSize(new THREE.Vector3());
+    for(const spec of treeSpecs.filter(item=>item.path===path)){
+      const model=source.clone(true),scale=spec.height/Math.max(size.y,.001);
       model.scale.setScalar(scale);
-      model.position.set(0,height(spec.x,spec.z)-box.min.y*scale,0);
+      model.position.set(0,height(spec.x,spec.z)-bounds.min.y*scale,0);
       model.rotation.y=spec.rotation;
       model.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
       world.add(model);loadedTrees++;
-      // Load remaining copies of this same tree species.
-      for(const next of treeSpecs.filter(t=>t.path===spec.path).slice(1)){
-        const copy=source.clone(true),copyScale=next.height/Math.max(size.y,.001);
-        copy.scale.setScalar(copyScale);
-        copy.position.set(0,height(next.x,next.z)-box.min.y*copyScale,0);
-        copy.rotation.y=next.rotation;
-        copy.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
-        world.add(copy);loadedTrees++;
-      }
-      if(loadedTrees===treeSpecs.length){
-        fallbackCherryTrees.forEach(tree=>tree.visible=false);fallbackGreenTree.visible=false;
-        console.info('Authored tree assets ready:',loadedTrees);
-      }
-    });
-  }
+    }
+    if(loadedTrees===treeSpecs.length){
+      fallbackCherryTrees.forEach(tree=>tree.visible=false);
+      fallbackGreenTree.visible=false;
+      console.info('Authored tree assets ready:',loadedTrees);
+    }
+  });
 }
 loadSceneAsset('structures/bld_pagoda_red.glb',source=>{
   const model=fittedAsset(source,2.9);model.position.set(0,.42,-1.55);world.add(model);shrine.visible=false;
