@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#24170f">
+<title>中国象棋 · 楚河汉界</title>
+<style>
+:root{--bg:#211810;--panel:#302319;--gold:#e6bd7b;--muted:#b9a48a;--red:#b52f26;--ink:#302014}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 0%,#59402b 0,#281d15 55%,#17110d 100%);color:#f8ecd9;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+.app{width:min(100%,650px);margin:0 auto;padding:18px 0 24px}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.title{font-family:"Noto Serif SC",serif;font-size:clamp(22px,6vw,30px);font-weight:800;letter-spacing:.12em}.sub{font-size:10px;letter-spacing:.24em;color:var(--muted);margin-top:3px}.tag{border:1px solid #b98d59;border-radius:30px;padding:7px 11px;color:#f0ce98;font-size:12px;white-space:nowrap}
+.status{display:flex;justify-content:space-between;align-items:center;background:#ffffff0d;border:1px solid #ffffff18;border-radius:14px;padding:11px 14px;margin-bottom:12px}.status small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}.status strong{font-size:14px}.status .right{text-align:right}
+.board-shell{background:linear-gradient(135deg,#a96e38,#e5bd7b 30%,#c38b4e 70%,#8a542c);padding:clamp(6px,2vw,12px);border:2px solid #6f401f;border-radius:13px;box-shadow:0 16px 38px #0007,inset 0 1px #ffe5b5}.board-inner{background:#e6c58f;border:1px solid #8b5b31;padding:3px}.board-inner canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.controls button,.difficulty{border:1px solid #846345;background:linear-gradient(#4b3525,#302116);color:#f6e5ce;border-radius:11px;padding:12px 7px;font:600 13px system-ui;cursor:pointer}.controls button:active{transform:scale(.98)}button:disabled{opacity:.4}.bottom{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:11px}.difficulty{padding:7px 10px;font-size:11px}.tip{margin-top:12px;padding:12px 14px;background:#ffffff0b;border:1px solid #ffffff16;border-radius:12px;color:#d7c3a8;font-size:12px;line-height:1.7}.tip b{color:#f1d5a8}.captures{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:11px;color:var(--muted)}.captured{min-height:24px;letter-spacing:2px;color:#e9c995;font-family:serif;font-size:17px}.overlay{position:fixed;inset:0;background:#100b08c9;display:none;place-items:center;padding:20px;z-index:5}.dialog{background:#3b291d;border:1px solid #b68b57;border-radius:18px;padding:24px;text-align:center;width:min(90vw,340px);box-shadow:0 20px 60px #0009}.dialog h2{margin:0 0 8px;color:#f0d3a5}.dialog p{color:#cbb69a;font-size:13px}.dialog button{background:#a83c2d;border:0;border-radius:10px;padding:11px 22px;color:white;font-weight:700}
+@media(min-width:560px){.app{padding-top:24px}.board-shell{padding:12px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="head"><div><div class="title">中国象棋</div><div class="sub">XIANGQI · THE BATTLE OF RIVER</div></div><div class="tag">♜ 人机对弈</div></header>
+<section class="status"><div><small>对局状态</small><strong id="status">红方先行 · 请走棋</strong></div><div class="right"><small>当前回合</small><strong id="turn">🔴 红方</strong></div></section>
+<div class="board-shell"><div class="board-inner"><canvas id="board" width="540" height="600" aria-label="中国象棋棋盘"></canvas></div></div>
+<div class="captures"><div>黑方损失 <div class="captured" id="blackLost"></div></div><div style="text-align:right">红方损失 <div class="captured" id="redLost"></div></div></div>
+<div class="controls"><button id="restart">↻ 重新开始</button><button id="undo">↶ 悔棋</button><button id="flip">⇅ 翻转棋盘</button></div>
+<div class="bottom"><span>选择红棋，再点绿色位置落子</span><select id="level" class="difficulty" aria-label="电脑难度"><option value="1">电脑：简单</option><option value="2" selected>电脑：普通</option></select></div>
+<div class="tip"><b>玩法：</b>你执红棋，电脑执黑棋。点击棋子后，绿色标记为可走位置。支持将军、将死、吃子、马腿限制、象眼限制、炮架和将帅照面规则。</div>
+</main>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="resultTitle">对局结束</h2><p id="resultText"></p><button id="playAgain">再来一局</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const W=540,H=600,L=42,T=34,DX=57, DY=59.1;
+const names={K:['帅','将'],A:['仕','士'],E:['相','象'],H:['马','马'],R:['车','车'],C:['炮','炮'],S:['兵','卒']};
+const values={K:10000,A:120,E:120,H:400,R:900,C:450,S:100};
+let b,turn='r',selected=null,options=[],history=[],ended=false,busy=false,flipped=false,lastMove=null;
+const initial=[['bR',0,0],['bH',1,0],['bE',2,0],['bA',3,0],['bK',4,0],['bA',5,0],['bE',6,0],['bH',7,0],['bR',8,0],['bC',1,2],['bC',7,2],['bS',0,3],['bS',2,3],['bS',4,3],['bS',6,3],['bS',8,3],['rS',0,6],['rS',2,6],['rS',4,6],['rS',6,6],['rS',8,6],['rC',1,7],['rC',7,7],['rR',0,9],['rH',1,9],['rE',2,9],['rA',3,9],['rK',4,9],['rA',5,9],['rE',6,9],['rH',7,9],['rR',8,9]];
+const copy=board=>board.map(row=>row.map(p=>p?{...p}:null));
+function fresh(){b=Array.from({length:10},()=>Array(9).fill(null));initial.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;$('overlay').style.display='none';render();status('红方先行 · 请走棋');}
+function inside(x,y){return x>=0&&x<9&&y>=0&&y<10}
+function get(x,y){return inside(x,y)?b[y][x]:null}
+function palace(c,x,y){return x>=3&&x<=5&&(c==='r'?y>=7&&y<=9:y>=0&&y<=2)}
+function lineCount(x,y,X,Y){let n=0,ax=Math.sign(X-x),ay=Math.sign(Y-y);for(let a=x+ax,d=y+ay;a!==X||d!==Y;a+=ax,d+=ay)if(get(a,d))n++;return n}
+function pseudo(x,y){
+ const p=get(x,y);if(!p)return [];const {c,t}=p,out=[];
+ const add=(X,Y)=>{if(inside(X,Y)&&(!get(X,Y)||get(X,Y).c!==c))out.push([X,Y])};
+ if(t==='R'||t==='C'){
+  for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){let X=x+ax,Y=y+ay,screen=false;while(inside(X,Y)){const q=get(X,Y);if(t==='R'){if(!q)out.push([X,Y]);else{if(q.c!==c)out.push([X,Y]);break}}else if(!screen){if(!q)out.push([X,Y]);else screen=true}else if(q){if(q.c!==c)out.push([X,Y]);break}X+=ax;Y+=ay}}
+ }else if(t==='H'){
+  for(const [ax,ay,lx,ly] of [[1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1],[2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0]])if(!get(x+lx,y+ly))add(x+ax,y+ay);
+ }else if(t==='E'){
+  for(const [ax,ay] of [[2,2],[2,-2],[-2,2],[-2,-2]]){let X=x+ax,Y=y+ay;if(inside(X,Y)&&(c==='r'?Y>=5:Y<=4)&&!get(x+ax/2,y+ay/2))add(X,Y)}
+ }else if(t==='A'){
+  for(const [ax,ay] of [[1,1],[1,-1],[-1,1],[-1,-1]]){let X=x+ax,Y=y+ay;if(palace(c,X,Y))add(X,Y)}
+ }else if(t==='K'){
+  for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){let X=x+ax,Y=y+ay;if(palace(c,X,Y))add(X,Y)}
+  for(let Y=y+(c==='r'?-1:1);Y>=0&&Y<10;Y+=(c==='r'?-1:1)){let q=get(x,Y);if(q){if(q.c!==c&&q.t==='K')out.push([x,Y]);break}}
+ }else if(t==='S'){
+  const d=c==='r'?-1:1;add(x,y+d);if(c==='r'?y<=4:y>=5){add(x-1,y);add(x+1,y)}
+ }
+ return out;
+}
+function king(c){for(let y=0;y<10;y++)for(let x=0;x<9;x++)if(get(x,y)?.c===c&&get(x,y).t==='K')return [x,y];return null}
+function attacked(x,y,by){
+ for(let j=0;j<10;j++)for(let i=0;i<9;i++){const p=get(i,j);if(p&&p.c===by&&pseudo(i,j).some(([X,Y])=>X===x&&Y===y))return true}
+ return false;
+}
+function inCheck(c){
+ const k=king(c);if(!k)return true;if(attacked(k[0],k[1],c==='r'?'b':'r'))return true;
+ const o=king(c==='r'?'b':'r');return !!o&&o[0]===k[0]&&lineCount(k[0],k[1],o[0],o[1])===0;
+}
+function legalMoves(x,y){
+ const p=get(x,y);if(!p)return [];
+ return pseudo(x,y).filter(([X,Y])=>{const q=get(X,Y);b[Y][X]=p;b[y][x]=null;const safe=!inCheck(p.c);b[y][x]=p;b[Y][X]=q;return safe});
+}
+function allMoves(c){
+ const out=[];for(let y=0;y<10;y++)for(let x=0;x<9;x++)if(get(x,y)?.c===c)for(const [X,Y] of legalMoves(x,y))out.push({x,y,X,Y});return out;
+}
+function snapshot(){history.push({b:copy(b),turn,lastMove:lastMove?{...lastMove}:null})}
+function move(m,save=true){
+ const p=get(m.x,m.y);if(!p)return;const captured=get(m.X,m.Y);if(save)snapshot();b[m.Y][m.X]=p;b[m.y][m.x]=null;lastMove={...m};turn=turn==='r'?'b':'r';selected=null;options=[];
+ if(!king(turn)){finish(p.c==='r'?'红方胜利！':'黑方胜利！','对方将帅已被擒获。');return}
+ const ms=allMoves(turn);if(!ms.length){finish(p.c==='r'?'红方胜利！':'黑方胜利！',(turn==='r'?'红方':'黑方')+'无合法走法，判负。');return}
+ if(inCheck(turn))status((turn==='r'?'红方':'黑方')+'被将军！');else status(turn==='r'?'轮到你走棋':'电脑思考中…');
+ render();
+}
+function finish(title,detail){ended=true;busy=false;$('resultTitle').textContent=title;$('resultText').textContent=detail;$('overlay').style.display='grid';status('对局结束');render()}
+function status(s){$('status').textContent=s;$('turn').textContent=ended?'结束':turn==='r'?'🔴 红方':'⚫ 黑方'}
+function evaluate(c){
+ let score=0;for(let y=0;y<10;y++)for(let x=0;x<9;x++){const p=get(x,y);if(!p)continue;let v=values[p.t];if(p.t==='S')v+=p.c==='r'?(6-y)*13:(y-3)*13;if(p.t==='H'||p.t==='C')v+=Math.max(0,3-Math.abs(4-x))*5;score+=(p.c===c?v:-v)}return score;
+}
+function search(c,depth,alpha,beta){
+ const ms=allMoves(c);if(!ms.length)return -10000-depth;if(depth===0)return evaluate(c);
+ ms.sort((a,d)=>(get(d.X,d.Y)?values[get(d.X,d.Y).t]:0)-(get(a.X,a.Y)?values[get(a.X,a.Y).t]:0));
+ let best=-Infinity;
+ for(const m of ms){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;const v=-search(c==='r'?'b':'r',depth-1,-beta,-alpha);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break}
+ return best;
+}
+function computer(){
+ if(ended||turn!=='b')return;busy=true;$('undo').disabled=true;status('电脑思考中…');
+ setTimeout(()=>{const ms=allMoves('b');if(!ms.length){finish('红方胜利！','电脑无合法走法。');return}
+ let best=-Infinity,choices=[];const depth=Number($('level').value);
+ for(const m of ms){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;let v=-search('r',depth,-Infinity,Infinity);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best){best=v;choices=[m]}else if(v===best)choices.push(m)}
+ const chosen=choices[Math.floor(Math.random()*choices.length)];busy=false;move(chosen);render();
+ },120);
+}
+function xy(x,y){return [L+x*DX,T+y*DY]}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#e7c58f';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#70441f';ctx.lineWidth=2;
+ for(let y=0;y<10;y++){let a=xy(0,y),d=xy(8,y);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...d);ctx.stroke()}
+ for(let x=0;x<9;x++){ctx.beginPath();ctx.moveTo(...xy(x,0));if(x===0||x===8)ctx.lineTo(...xy(x,9));else{ctx.lineTo(...xy(x,4));ctx.moveTo(...xy(x,5));ctx.lineTo(...xy(x,9))}ctx.stroke()}
+ for(const y of [0,7]){ctx.beginPath();ctx.moveTo(...xy(3,y));ctx.lineTo(...xy(5,y+2));ctx.moveTo(...xy(5,y));ctx.lineTo(...xy(3,y+2));ctx.stroke()}
+ ctx.fillStyle='#70441f';ctx.font='bold 22px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('楚 河',166,xy(0,4.5)[1]);ctx.fillText('汉 界',374,xy(0,4.5)[1]);
+ // Small cannon/soldier position marks.
+ for(const [x,y] of [[1,2],[7,2],[0,3],[2,3],[4,3],[6,3],[8,3],[1,7],[7,7],[0,6],[2,6],[4,6],[6,6],[8,6]]){const [X,Y]=xy(x,y),s=6;ctx.strokeStyle='#8a5b32';ctx.lineWidth=1;for(const [ax,ay] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ctx.beginPath();ctx.moveTo(X+ax*10,Y+ay*10);ctx.lineTo(X+ax*10+ax*s,Y+ay*10);ctx.moveTo(X+ax*10,Y+ay*10);ctx.lineTo(X+ax*10,Y+ay*10+ay*s);ctx.stroke()}}
+ if(lastMove){for(const [x,y] of [[lastMove.x,lastMove.y],[lastMove.X,lastMove.Y]]){const [X,Y]=xy(x,y);ctx.fillStyle='#d2a34d66';ctx.fillRect(X-23,Y-23,46,46)}}
+ for(const [x,y] of options){const [X,Y]=xy(x,y);ctx.beginPath();ctx.arc(X,Y,get(x,y)?19:7,0,Math.PI*2);ctx.fillStyle=get(x,y)?'#c23a2dcc':'#258b50';ctx.fill()}
+ if(selected){const [X,Y]=xy(...selected);ctx.beginPath();ctx.arc(X,Y,25,0,Math.PI*2);ctx.strokeStyle='#258b50';ctx.lineWidth=3;ctx.stroke()}
+ const k=king(turn);if(k&&inCheck(turn)){const [X,Y]=xy(...k);ctx.beginPath();ctx.arc(X,Y,26,0,Math.PI*2);ctx.strokeStyle='#e34b36';ctx.lineWidth=4;ctx.stroke()}
+ for(let y=0;y<10;y++)for(let x=0;x<9;x++){const p=get(x,y);if(!p)continue;const [X,Y]=xy(x,y);ctx.save();ctx.shadowColor='#59371c88';ctx.shadowBlur=4;ctx.shadowOffsetY=2;ctx.beginPath();ctx.arc(X,Y,21,0,Math.PI*2);const g=ctx.createRadialGradient(X-7,Y-8,2,X,Y,23);g.addColorStop(0,'#fff2d6');g.addColorStop(1,'#d7b77f');ctx.fillStyle=g;ctx.fill();ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.lineWidth=2.2;ctx.strokeStyle=p.c==='r'?'#a52e24':'#30271e';ctx.stroke();ctx.fillStyle=p.c==='r'?'#b52f26':'#30271e';ctx.font='bold 27px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(names[p.t][p.c==='r'?0:1],X,Y+1);ctx.restore()}
+ if(flipped){ctx.save();ctx.translate(W,H);ctx.rotate(Math.PI);ctx.restore()}
+}
+function render(){draw();$('undo').disabled=!history.length||busy;$('flip').disabled=busy;const redLost=[],blackLost=[];const starting=initial.map(v=>v[0]);const on=new Set();for(let y=0;y<10;y++)for(let x=0;x<9;x++)if(get(x,y))on.add(get(x,y).c+get(x,y).t);for(const id of starting)if(!on.has(id)){(id[0]==='r'?redLost:blackLost).push(names[id[1]][id[0]==='r'?0:1])}$('redLost').textContent=redLost.join(' ');$('blackLost').textContent=blackLost.join(' ')}
+function tap(e){if(busy||ended||turn!=='r')return;const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;let x=Math.round((px-L)/DX),y=Math.round((py-T)/DY);if(flipped){x=8-x;y=9-y}if(!inside(x,y)||Math.abs(px-(L+x*DX))>DX*.46||Math.abs(py-(T+y*DY))>DY*.46)return;
+ if(selected&&options.some(([X,Y])=>X===x&&Y===y)){move({x:selected[0],y:selected[1],X:x,Y:y});if(!ended)computer();return}
+ const p=get(x,y);if(p&&p.c==='r'){selected=[x,y];options=legalMoves(x,y);status('已选择'+names[p.t][0]+' · 请选择落点')}else{selected=null;options=[];status('请选择红方棋子')}render()}
+canvas.addEventListener('click',tap);
+$('restart').onclick=fresh;$('playAgain').onclick=fresh;
+$('undo').onclick=()=>{if(busy||!history.length)return;let n=history.pop();b=copy(n.b);turn=n.turn;lastMove=n.lastMove;ended=false;selected=null;options=[];if(turn==='b'&&history.length){n=history.pop();b=copy(n.b);turn=n.turn;lastMove=n.lastMove}$('overlay').style.display='none';render();status('已悔棋 · 轮到红方')};
+$('flip').onclick=()=>{flipped=!flipped;draw()};
+fresh();
+})();
+</script>
+</body>
+</html>
