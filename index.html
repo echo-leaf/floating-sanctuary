@@ -25,6 +25,10 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=s=>document.querySelector(s), mobile=matchMedia('(max-width:700px)').matches||/Android|iPhone|iPad/i.test(navigator.userAgent);
 const setLoad=(n,t)=>{$('#loadbar').style.width=n+'%';$('#loadstate').textContent=t};
@@ -54,6 +58,12 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#world').appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=8;controls.maxDistance=24;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.24;controls.target.set(0,-.45,0);controls.autoRotate=true;controls.autoRotateSpeed=.42;
+// Cinematic post-processing: restrained highlight bloom keeps lanterns luminous without washing out the scene.
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),mobile?.34:.48,.52,.86);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
 
 const hemi=new THREE.HemisphereLight(0xd9e9f2,0x3b3434,1.35);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffd8ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=10;sun.shadow.camera.bottom=-9;sun.shadow.camera.near=.5;sun.shadow.camera.far=40;sun.shadow.bias=-.00015;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
@@ -145,9 +155,9 @@ $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.ex
 document.addEventListener('visibilitychange',()=>{if(document.hidden)controls.autoRotate=false;else controls.autoRotate=spin});
 setLoad(78,'光影与细节即将就绪…');await new Promise(r=>requestAnimationFrame(r));
 const clock=new THREE.Clock();let first=true;
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();controls.autoRotate=spin;controls.update();world.position.y=Math.sin(t*.42)*.075;waterMat.uniforms.time.value=t;clouds.rotation.y=t*.003;lanterns.forEach(l=>{if(!l.lit)l.light.intensity=.18+.12*Math.sin(t*2+l.phase)});const mp=mistGeo.attributes.position.array;for(let i=0;i<mistN;i++){mp[i*3+1]-=.012;if(mp[i*3+1]<-5)mp[i*3+1]=-.2}mistGeo.attributes.position.needsUpdate=true;const pp=petalGeo.attributes.position.array;for(let i=0;i<petalsN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.002;if(pp[i*3+1]<-3){pp[i*3+1]=6;pp[i*3]=(rng()-.5)*11}}petalGeo.attributes.position.needsUpdate=true;renderer.render(scene,camera);if(first){first=false;setLoad(100,'世界已苏醒');setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading')?.remove(),850)},220)}}
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();controls.autoRotate=spin;controls.update();world.position.y=Math.sin(t*.42)*.075;waterMat.uniforms.time.value=t;clouds.rotation.y=t*.003;lanterns.forEach(l=>{if(!l.lit)l.light.intensity=.18+.12*Math.sin(t*2+l.phase)});const mp=mistGeo.attributes.position.array;for(let i=0;i<mistN;i++){mp[i*3+1]-=.012;if(mp[i*3+1]<-5)mp[i*3+1]=-.2}mistGeo.attributes.position.needsUpdate=true;const pp=petalGeo.attributes.position.array;for(let i=0;i<petalsN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.002;if(pp[i*3+1]<-3){pp[i*3+1]=6;pp[i*3]=(rng()-.5)*11}}petalGeo.attributes.position.needsUpdate=true;composer.render();if(first){first=false;setLoad(100,'世界已苏醒');setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading')?.remove(),850)},220)}}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
 </html>
