@@ -178,7 +178,16 @@ for(const tip of tips)for(let j=0;j<3;j++){
 }
 inst.castShadow=true;tree.add(inst);return tree}
 setLoad(42,'正在生长樱花与林木…');await new Promise(r=>requestAnimationFrame(r));
-makeTree(-2.65,-.45,1.12,true);makeTree(2.55,-.9,.9,true);makeTree(2.25,2.05,.75,true);const fallbackGreenTree=makeTree(-2.05,2.3,.84,false);\n// EZ-Tree (MIT) supplies a real branching skeleton, textured bark, foliage and camera-distance LODs.\nconst ezTrees=[];\nimport('https://esm.sh/@dgreenheck/ez-tree@1.1.0?external=three').then(({Tree})=>{\n  fallbackGreenTree.visible=false;\n  const specs=[{x:-2.05,z:2.3,scale:.105,seed:41},{x:3.05,z:-2.35,scale:.082,seed:87}];\n  for(const spec of specs){\n    const tree=new Tree();tree.loadPreset('Ash Medium');tree.options.seed=spec.seed;tree.options.trunk.length=12;tree.options.branch.levels=3;tree.options.leaves.count=520;tree.options.bark.tint=0x665044;tree.options.leaves.tint=0x82956e;\n    tree.generateLODs([{distance:0,detail:{}},{distance:12,hysteresis:.08,detail:{sectionStride:2,segmentFactor:.78,leafStride:2,leafScale:1.2,billboard:'single'}},{distance:26,hysteresis:.08,detail:{sectionStride:3,segmentFactor:.58,leafStride:3,leafScale:1.42,billboard:'single'}}]);\n    tree.position.set(spec.x,height(spec.x,spec.z),spec.z);tree.scale.setScalar(spec.scale);world.add(tree);ezTrees.push(tree);\n  }\n}).catch(error=>console.warn('EZ-Tree unavailable; keeping the built-in tree.',error));
+makeTree(-2.65,-.45,1.12,true);makeTree(2.55,-.9,.9,true);makeTree(2.25,2.05,.75,true);const fallbackGreenTree=makeTree(-2.05,2.3,.84,false);\n// EZ-Tree (MIT) supplies a real branching skeleton, textured bark, foliage and camera-distance LODs.
+const ezTrees=[];
+import('https://esm.sh/@dgreenheck/ez-tree@1.1.0?external=three').then(({Tree})=>{
+  const specs=[{x:-2.05,z:2.3,scale:.105,seed:41},{x:3.05,z:-2.35,scale:.082,seed:87}];
+  for(const spec of specs){
+    const tree=new Tree();tree.loadPreset('Ash Medium');tree.options.seed=spec.seed;tree.options.trunk.length=12;tree.options.branch.levels=3;tree.options.leaves.count=520;tree.options.bark.tint=0x665044;tree.options.leaves.tint=0x82956e;
+    tree.generateLODs([{distance:0,detail:{}},{distance:12,hysteresis:.08,detail:{sectionStride:2,segmentFactor:.78,leafStride:2,leafScale:1.2,billboard:'single'}},{distance:26,hysteresis:.08,detail:{sectionStride:3,segmentFactor:.58,leafStride:3,leafScale:1.42,billboard:'single'}}]);
+    tree.position.set(spec.x,height(spec.x,spec.z),spec.z);tree.scale.setScalar(spec.scale);world.add(tree);ezTrees.push(tree);
+  }
+}).catch(error=>console.warn('EZ-Tree unavailable; keeping the built-in tree.',error));
 
 // Shrine pavilion with layered curved eaves and visible timber structure.
 function beam(parent,w,h,d,material,x,y,z,rot=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
