@@ -269,10 +269,10 @@ gltfLoader.load(
       model.traverse(node=>{
         if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true;}
       });
-      const holder=new THREE.Group();holder.add(model);group.add(holder);
       group.children.forEach(child=>{
         if(!child.isLight&&!child.userData.lanternPick)child.visible=false;
       });
+      const holder=new THREE.Group();holder.add(model);group.add(holder);
     });
     console.info('CC0 Khronos lantern models loaded.');
   },
