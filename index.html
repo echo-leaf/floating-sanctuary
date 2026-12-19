@@ -178,7 +178,8 @@ for(const tip of tips)for(let j=0;j<3;j++){
 }
 inst.castShadow=true;tree.add(inst);return tree}
 setLoad(42,'正在生长樱花与林木…');await new Promise(r=>requestAnimationFrame(r));
-makeTree(-2.65,-.45,1.12,true);makeTree(2.55,-.9,.9,true);makeTree(2.25,2.05,.75,true);const fallbackGreenTree=makeTree(-2.05,2.3,.84,false);\n// EZ-Tree (MIT) supplies a real branching skeleton, textured bark, foliage and camera-distance LODs.
+makeTree(-2.65,-.45,1.12,true);makeTree(2.55,-.9,.9,true);makeTree(2.25,2.05,.75,true);const fallbackGreenTree=makeTree(-2.05,2.3,.84,false);
+// EZ-Tree (MIT) supplies a real branching skeleton, textured bark, foliage and camera-distance LODs.
 const ezTrees=[];
 import('https://esm.sh/@dgreenheck/ez-tree@1.1.0?external=three').then(({Tree})=>{
   const specs=[{x:-2.05,z:2.3,scale:.105,seed:41},{x:3.05,z:-2.35,scale:.082,seed:87}];
