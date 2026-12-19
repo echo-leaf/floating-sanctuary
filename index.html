@@ -27,26 +27,31 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 
 const isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
-const quality=isMobile?0.78:1;
+const quality=isMobile?0.9:1;
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9aafc4);
-scene.fog=new THREE.FogExp2(0x9aafc4,0.012);
+scene.background=new THREE.Color(0x71869d);
+scene.fog=new THREE.FogExp2(0x71869d,0.0085);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,260);
 camera.position.set(12,9.2,16);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.35:1.8));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.65:2));renderer.setSize(innerWidth,innerHeight);
+renderer.toneMappingExposure=1.0;
+const pmrem=new THREE.PMREMGenerator(renderer);const envScene=new RoomEnvironment();scene.environment=pmrem.fromScene(envScene,0.04).texture;pmrem.dispose();
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.useLegacyLights=false;
 document.querySelector('#view').appendChild(renderer.domElement);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.48,.86);composer.addPass(bloom);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.19,.34,.94);composer.addPass(bloom);
+const filmPass=new ShaderPass({uniforms:{tDiffuse:{value:null},uResolution:{value:new THREE.Vector2(innerWidth,innerHeight)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 uResolution;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=vUv-.5;float vig=1.0-smoothstep(.18,.82,dot(p,p)*1.55);float grain=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.0;c.rgb*=mix(.82,1.0,vig);c.rgb+=grain;gl_FragColor=c;}' });composer.addPass(filmPass);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=8;controls.maxDistance=27;controls.maxPolarAngle=Math.PI*.49;controls.target.set(0,-.4,0);
 
 scene.add(new THREE.HemisphereLight(0xdcecff,0x38434a,1.15));
-const sun=new THREE.DirectionalLight(0xffdfbf,3.1);sun.position.set(-10,17,8);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffdfbf,3.1);sun.position.set(-10,17,8);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1536:2048,isMobile?1536:2048);sun.shadow.camera.left=-9.5;sun.shadow.camera.right=9.5;sun.shadow.camera.top=9.5;sun.shadow.camera.bottom=-9.5;sun.shadow.camera.near=.5;sun.shadow.camera.far=42;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
 const skyFill=new THREE.DirectionalLight(0x9bbcff,1.25);skyFill.position.set(8,8,-12);scene.add(skyFill);
 const warmBounce=new THREE.PointLight(0xffad7c,24,18);warmBounce.position.set(-2,4,1);scene.add(warmBounce);
 
@@ -55,15 +60,17 @@ function canvasTex(base,detail,seed=1){
  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);
  let s=seed;const rand=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
  for(let i=0;i<18000;i++){const r=.3+rand()*2.4;x.globalAlpha=.035+rand()*.12;x.fillStyle=detail;x.beginPath();x.arc(rand()*512,rand()*512,r,0,Math.PI*2);x.fill();}
- x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t;
+}
+function normalFromTexture(source,strength=2.2){const src=source.image,w=src.width,h=src.height,ctx=src.getContext('2d'),data=ctx.getImageData(0,0,w,h).data,c=document.createElement('canvas');c.width=w;c.height=h;const out=c.getContext('2d'),im=out.createImageData(w,h);const lum=(x,y)=>{const i=((y+h)%h*w+(x+w)%w)*4;return (data[i]+data[i+1]+data[i+2])/765;};for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(lum(x+1,y)-lum(x-1,y))*strength,dy=(lum(x,y+1)-lum(x,y-1))*strength,nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz),i=(y*w+x)*4;im.data[i]=(nx/len*.5+.5)*255;im.data[i+1]=(ny/len*.5+.5)*255;im.data[i+2]=(nz/len*.5+.5)*255;im.data[i+3]=255;}out.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());return t;
 }
 const grassTex=canvasTex('#78886a','#d7d0a0',2),rockTex=canvasTex('#777b82','#252d38',4),barkTex=canvasTex('#59433a','#d1a17a',7),roofTex=canvasTex('#343e4a','#a3b0b5',9);
 grassTex.repeat.set(3,3);rockTex.repeat.set(2,2);barkTex.repeat.set(1,2);roofTex.repeat.set(2,2);
-const grassMat=mat('#ffffff',1);grassMat.map=grassTex;grassMat.bumpMap=grassTex;grassMat.bumpScale=.11;
-const rockMat=mat('#ffffff',.96);rockMat.map=rockTex;rockMat.bumpMap=rockTex;rockMat.bumpScale=.22;
-const barkMat=mat('#ffffff',.88);barkMat.map=barkTex;barkMat.bumpMap=barkTex;barkMat.bumpScale=.13;
-const roofMat=mat('#ffffff',.66,.12);roofMat.map=roofTex;roofMat.bumpMap=roofTex;roofMat.bumpScale=.07;
-const stoneMat=mat('#8d9290',.92),redMat=mat('#a54f4b',.55),goldMat=mat('#d4ad72',.32,.58);
+const grassMat=mat('#ffffff',.94);grassMat.map=grassTex;grassMat.normalMap=normalFromTexture(grassTex,1.35);grassMat.normalScale.set(.42,.42);grassMat.bumpMap=grassTex;grassMat.bumpScale=.045;
+const rockMat=mat('#ffffff',.92);rockMat.map=rockTex;rockMat.normalMap=normalFromTexture(rockTex,2.8);rockMat.normalScale.set(.72,.72);rockMat.bumpMap=rockTex;rockMat.bumpScale=.12;
+const barkMat=mat('#ffffff',.78);barkMat.map=barkTex;barkMat.normalMap=normalFromTexture(barkTex,2.4);barkMat.normalScale.set(.5,.5);barkMat.bumpMap=barkTex;barkMat.bumpScale=.07;
+const roofMat=mat('#ffffff',.48,.28);roofMat.map=roofTex;roofMat.normalMap=normalFromTexture(roofTex,2.0);roofMat.normalScale.set(.34,.34);roofMat.bumpMap=roofTex;roofMat.bumpScale=.04;
+const stoneMat=mat('#777f83',.82,.08),redMat=mat('#8d393b',.42,.12),goldMat=mat('#d8b77d',.24,.72);
 const world=new THREE.Group();scene.add(world);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function hash(x,z){const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);}
@@ -119,7 +126,9 @@ box(gate,2.7,.2,.28,redMat,0,2.22,0);box(gate,3.05,.15,.34,barkMat,0,2.36,0);box
 for(let i=0;i<13;i++){const z=2.85+i*.23;const p=new THREE.Mesh(new THREE.CylinderGeometry(.18+Math.random()*.05,.21,.1,7),stoneMat);p.position.set(Math.sin(i*.8)*.13,.55,z);p.rotation.y=i*.55;p.receiveShadow=true;world.add(p);}
 // lanterns and interactable lights
 const lanterns=[],clickTargets=[];
-for(let i=0;i<5;i++){const a=i*2.399+.25,g=new THREE.Group();g.position.set(Math.cos(a)*3.05,.48,Math.sin(a)*3.05);world.add(g);
+const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const shctx=shadowCanvas.getContext('2d'),grad=shctx.createRadialGradient(64,64,5,64,64,62);grad.addColorStop(0,'rgba(0,0,0,.42)');grad.addColorStop(.48,'rgba(0,0,0,.18)');grad.addColorStop(1,'rgba(0,0,0,0)');shctx.fillStyle=grad;shctx.fillRect(0,0,128,128);const contactTex=new THREE.CanvasTexture(shadowCanvas);
+for(let i=0;i<5;i++){const a=i*2.399+.25,g=new THREE.Group(),lx=Math.cos(a)*3.05,lz=Math.sin(a)*3.05;g.position.set(lx,heightAt(lx,lz)+.02,lz);world.add(g);
+const contact=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.05),new THREE.MeshBasicMaterial({map:contactTex,transparent:true,opacity:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));contact.rotation.x=-Math.PI/2;contact.position.set(lx,g.position.y+.012,lz);world.add(contact);
 const base=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,.5,8),stoneMat);base.position.y=.25;base.castShadow=true;g.add(base);
 box(g,.58,.12,.5,stoneMat,0,.54,0);const glow=mat('#ffe5ba',.28,0,{emissive:0xffa64e,emissiveIntensity:.15});const core=box(g,.34,.43,.3,glow,0,.82,0);clickTargets.push(core);
 const cap=new THREE.Mesh(new THREE.ConeGeometry(.43,.28,4),stoneMat);cap.position.y=1.18;cap.rotation.y=Math.PI/4;g.add(cap);
@@ -154,6 +163,6 @@ const sp=sprayGeo.attributes.position.array;for(let i=0;i<sprayCount;i++){sp[i*3
 const pp=petalGeo.attributes.position.array;for(let i=0;i<petalN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.003;if(pp[i*3+1]<-3){pp[i*3+1]=7;pp[i*3]=(Math.random()-.5)*12;}}petalGeo.attributes.position.needsUpdate=true;
 controls.update();composer.render();}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.65:2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);filmPass.uniforms.uResolution.value.set(innerWidth,innerHeight);});
 document.querySelector('#loading').remove();
 </script></body></html>
