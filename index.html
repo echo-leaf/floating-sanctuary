@@ -25,6 +25,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -237,8 +240,46 @@ const eave=new THREE.Mesh(new THREE.CylinderGeometry(.31,.25,.09,8),darkStone);e
 const finial=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),gold);finial.position.y=1.42;g.add(finial);
 const light=new THREE.PointLight(0xffbd78,0,6,2);light.position.y=.92;g.add(light);const lantern={light,glass,lit:false,phase:rng()*6};lanterns.push(lantern);
 const pick=new THREE.Mesh(new THREE.SphereGeometry(.39,12,10),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
-pick.position.y=.94;pick.userData.lantern=lantern;g.add(pick);targets.push(pick);
+pick.position.y=.94;pick.userData.lantern=lantern;pick.userData.lanternPick=true;g.add(pick);targets.push(pick);
 }
+
+ 
+// Real CC0 lantern model from Khronos glTF Sample Assets.
+// Keep the procedural lantern as a fallback until the external GLB has loaded.
+const dracoLoader=new DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+const gltfLoader=new GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+gltfLoader.load(
+  'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb',
+  gltf=>{
+    const source=gltf.scene;
+    source.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(source);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    const fitScale=1.52/Math.max(size.y,.001);
+    lanterns.forEach((lantern,index)=>{
+      const group=world.getObjectById(lantern.light.parent.id);
+      if(!group)return;
+      const model=source.clone(true);
+      model.scale.setScalar(fitScale);
+      model.position.set(-center.x*fitScale,-bounds.min.y*fitScale,-center.z*fitScale);
+      model.traverse(node=>{
+        if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true;}
+      });
+      const holder=new THREE.Group();holder.add(model);group.add(holder);
+      group.children.forEach(child=>{
+        if(!child.isLight&&!child.userData.lanternPick)child.visible=false;
+      });
+    });
+    console.info('CC0 Khronos lantern models loaded.');
+  },
+  undefined,
+  error=>console.warn('External lantern model unavailable; using built-in lanterns.',error)
+);
+dracoLoader.preload();
 
 // Waterfall ribbons with soft animated flow and mist.
 const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 vUv;void main(){float edge=smoothstep(0.,.12,vUv.x)*(1.-smoothstep(.88,1.,vUv.x));float flow=sin(vUv.y*17.-time*2.2+sin(vUv.x*8.)*1.2)*.5+.5;float shimmer=sin(vUv.y*39.-time*3.+vUv.x*11.)*.5+.5;float alpha=edge*(.13+.22*flow+.09*shimmer)*(1.-smoothstep(.76,1.,vUv.y));vec3 c=mix(vec3(.12,.34,.46),vec3(.72,.88,.92),.35+flow*.4);gl_FragColor=vec4(c,alpha);}'});
