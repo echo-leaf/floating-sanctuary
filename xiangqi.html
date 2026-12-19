@@ -12,7 +12,7 @@ body{padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 .app{width:min(100%,650px);margin:0 auto;padding:18px 0 24px}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.title{font-family:"Noto Serif SC",serif;font-size:clamp(22px,6vw,30px);font-weight:800;letter-spacing:.12em}.sub{font-size:10px;letter-spacing:.24em;color:var(--muted);margin-top:3px}.tag{border:1px solid #b98d59;border-radius:30px;padding:7px 11px;color:#f0ce98;font-size:12px;white-space:nowrap}
 .status{display:flex;justify-content:space-between;align-items:center;background:#ffffff0d;border:1px solid #ffffff18;border-radius:14px;padding:11px 14px;margin-bottom:12px}.status small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}.status strong{font-size:14px}.status .right{text-align:right}
 .board-shell{background:linear-gradient(135deg,#a96e38,#e5bd7b 30%,#c38b4e 70%,#8a542c);padding:clamp(6px,2vw,12px);border:2px solid #6f401f;border-radius:13px;box-shadow:0 16px 38px #0007,inset 0 1px #ffe5b5}.board-inner{background:#e6c58f;border:1px solid #8b5b31;padding:3px}.board-inner canvas{display:block;width:100%;height:auto;touch-action:manipulation}
-.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.controls button,.difficulty{border:1px solid #846345;background:linear-gradient(#4b3525,#302116);color:#f6e5ce;border-radius:11px;padding:12px 7px;font:600 13px system-ui;cursor:pointer}.controls button:active{transform:scale(.98)}button:disabled{opacity:.4}.bottom{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:11px}.difficulty{padding:7px 10px;font-size:11px}.tip{margin-top:12px;padding:12px 14px;background:#ffffff0b;border:1px solid #ffffff16;border-radius:12px;color:#d7c3a8;font-size:12px;line-height:1.7}.tip b{color:#f1d5a8}.captures{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:11px;color:var(--muted)}.captured{min-height:24px;letter-spacing:2px;color:#e9c995;font-family:serif;font-size:17px}.overlay{position:fixed;inset:0;background:#100b08c9;display:none;place-items:center;padding:20px;z-index:5}.dialog{background:#3b291d;border:1px solid #b68b57;border-radius:18px;padding:24px;text-align:center;width:min(90vw,340px);box-shadow:0 20px 60px #0009}.dialog h2{margin:0 0 8px;color:#f0d3a5}.dialog p{color:#cbb69a;font-size:13px}.dialog button{background:#a83c2d;border:0;border-radius:10px;padding:11px 22px;color:white;font-weight:700}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}.controls button,.difficulty{border:1px solid #846345;background:linear-gradient(#4b3525,#302116);color:#f6e5ce;border-radius:11px;padding:12px 7px;font:600 13px system-ui;cursor:pointer}.controls button:active{transform:scale(.98)}button:disabled{opacity:.4}.bottom{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:11px}.difficulty{padding:7px 10px;font-size:11px}.modebar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}.modebar button{border:1px solid #846345;background:linear-gradient(#4b3525,#302116);color:#f6e5ce;border-radius:10px;padding:11px 6px;font:600 12px system-ui}.modebar button.active{background:#8e482e;border-color:#e6bd7b}.analysis{display:none;margin-top:12px;padding:13px;background:#ffffff0b;border:1px solid #ffffff20;border-radius:12px}.analysis.show{display:block}.analysis-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}.analysis-head strong{color:#f1d5a8}.analysis canvas{width:100%;height:125px;display:block;background:#160f0b55;border-radius:8px}.analysis-stats{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#d7c3a8;font-size:11px}.analysis-stats b{color:#f3d39e}.tip{margin-top:12px;padding:12px 14px;background:#ffffff0b;border:1px solid #ffffff16;border-radius:12px;color:#d7c3a8;font-size:12px;line-height:1.7}.tip b{color:#f1d5a8}.captures{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:11px;color:var(--muted)}.captured{min-height:24px;letter-spacing:2px;color:#e9c995;font-family:serif;font-size:17px}.overlay{position:fixed;inset:0;background:#100b08c9;display:none;place-items:center;padding:20px;z-index:5}.dialog{background:#3b291d;border:1px solid #b68b57;border-radius:18px;padding:24px;text-align:center;width:min(90vw,340px);box-shadow:0 20px 60px #0009}.dialog h2{margin:0 0 8px;color:#f0d3a5}.dialog p{color:#cbb69a;font-size:13px}.dialog button{background:#a83c2d;border:0;border-radius:10px;padding:11px 22px;color:white;font-weight:700}
 @media(min-width:560px){.app{padding-top:24px}.board-shell{padding:12px}}
 </style>
 </head>
@@ -23,7 +23,9 @@ body{padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 <div class="board-shell"><div class="board-inner"><canvas id="board" width="540" height="600" aria-label="中国象棋棋盘"></canvas></div></div>
 <div class="captures"><div>黑方损失 <div class="captured" id="blackLost"></div></div><div style="text-align:right">红方损失 <div class="captured" id="redLost"></div></div></div>
 <div class="controls"><button id="restart">↻ 重新开始</button><button id="undo">↶ 悔棋</button><button id="flip">⇅ 翻转棋盘</button></div>
-<div class="bottom"><span>选择红棋，再点绿色位置落子</span><select id="level" class="difficulty" aria-label="电脑难度"><option value="1">电脑：简单</option><option value="2" selected>电脑：普通</option></select></div>
+<div class="bottom"><span id="hint">选择红棋，再点绿色位置落子</span><select id="level" class="difficulty" aria-label="电脑难度"><option value="1">入门</option><option value="2">简单</option><option value="3" selected>普通</option><option value="4">困难</option><option value="5">大师</option></select></div>
+<div class="modebar"><button id="endgame">♟ 残局练习</button><button id="aivai">⚔ AI 对战 AI</button><button id="analysisBtn">📈 局面分析</button><button id="humanMode" class="active">👤 人机对弈</button></div>
+<section class="analysis" id="analysis"><div class="analysis-head"><strong>局面分析 · 估算胜率</strong><span id="evalText">均势</span></div><canvas id="chart" width="540" height="150"></canvas><div class="analysis-stats"><span>🔴 红方 <b id="redPct">50%</b></span><span>局面分 <b id="evalScore">0</b></span><span>⚫ 黑方 <b id="blackPct">50%</b></span></div><div style="font-size:10px;color:#b9a48a;margin-top:7px">胜率由当前材料、兵线与局面分估算；曲线记录本局走势。</div></section>
 <div class="tip"><b>玩法：</b>你执红棋，电脑执黑棋。点击棋子后，绿色标记为可走位置。支持将军、将死、吃子、马腿限制、象眼限制、炮架和将帅照面规则。</div>
 </main>
 <div class="overlay" id="overlay"><div class="dialog"><h2 id="resultTitle">对局结束</h2><p id="resultText"></p><button id="playAgain">再来一局</button></div></div>
@@ -33,10 +35,10 @@ const canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),$=id=>
 const W=540,H=600,L=42,T=34,DX=57, DY=59.1;
 const names={K:['帅','将'],A:['仕','士'],E:['相','象'],H:['马','马'],R:['车','车'],C:['炮','炮'],S:['兵','卒']};
 const values={K:10000,A:120,E:120,H:400,R:900,C:450,S:100};
-let b,turn='r',selected=null,options=[],history=[],ended=false,busy=false,flipped=false,lastMove=null;
+let b,turn='r',selected=null,options=[],history=[],ended=false,busy=false,flipped=false,lastMove=null,mode='human',analysisHistory=[],aiStopped=false;
 const initial=[['bR',0,0],['bH',1,0],['bE',2,0],['bA',3,0],['bK',4,0],['bA',5,0],['bE',6,0],['bH',7,0],['bR',8,0],['bC',1,2],['bC',7,2],['bS',0,3],['bS',2,3],['bS',4,3],['bS',6,3],['bS',8,3],['rS',0,6],['rS',2,6],['rS',4,6],['rS',6,6],['rS',8,6],['rC',1,7],['rC',7,7],['rR',0,9],['rH',1,9],['rE',2,9],['rA',3,9],['rK',4,9],['rA',5,9],['rE',6,9],['rH',7,9],['rR',8,9]];
 const copy=board=>board.map(row=>row.map(p=>p?{...p}:null));
-function fresh(){b=Array.from({length:10},()=>Array(9).fill(null));initial.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;$('overlay').style.display='none';render();status('红方先行 · 请走棋');}
+function fresh(){aiStopped=true;b=Array.from({length:10},()=>Array(9).fill(null));initial.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];$('overlay').style.display='none';recordAnalysis();render();status('红方先行 · 请走棋');if(mode==='ai')startAI();}
 function inside(x,y){return x>=0&&x<9&&y>=0&&y<10}
 function get(x,y){return inside(x,y)?b[y][x]:null}
 function palace(c,x,y){return x>=3&&x<=5&&(c==='r'?y>=7&&y<=9:y>=0&&y<=2)}
@@ -82,7 +84,7 @@ function move(m,save=true){
  if(!king(turn)){finish(p.c==='r'?'红方胜利！':'黑方胜利！','对方将帅已被擒获。');return}
  const ms=allMoves(turn);if(!ms.length){finish(p.c==='r'?'红方胜利！':'黑方胜利！',(turn==='r'?'红方':'黑方')+'无合法走法，判负。');return}
  if(inCheck(turn))status((turn==='r'?'红方':'黑方')+'被将军！');else status(turn==='r'?'轮到你走棋':'电脑思考中…');
- render();
+ recordAnalysis();render();
 }
 function finish(title,detail){ended=true;busy=false;$('resultTitle').textContent=title;$('resultText').textContent=detail;$('overlay').style.display='grid';status('对局结束');render()}
 function status(s){$('status').textContent=s;$('turn').textContent=ended?'结束':turn==='r'?'🔴 红方':'⚫ 黑方'}
@@ -96,17 +98,18 @@ function search(c,depth,alpha,beta){
  for(const m of ms){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;const v=-search(c==='r'?'b':'r',depth-1,-beta,-alpha);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break}
  return best;
 }
-function computer(){
- if(ended||turn!=='b')return;busy=true;$('undo').disabled=true;status('电脑思考中…');
- setTimeout(()=>{const ms=allMoves('b');if(!ms.length){finish('红方胜利！','电脑无合法走法。');return}
- let best=-Infinity,choices=[];const depth=Number($('level').value);
- for(const m of ms){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;let v=-search('r',depth,-Infinity,Infinity);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best){best=v;choices=[m]}else if(v===best)choices.push(m)}
- const chosen=choices[Math.floor(Math.random()*choices.length)];busy=false;move(chosen);render();
+function computer(c=turn){
+ if(ended||c!==turn||aiStopped)return;busy=true;$('undo').disabled=true;status((c==='r'?'红方':'黑方')+' AI 思考中…');
+ setTimeout(()=>{if(ended||aiStopped)return;const ms=allMoves(c);if(!ms.length){finish(c==='b'?'红方胜利！':'黑方胜利！','当前 AI 无合法走法。');return}
+ let best=-Infinity,choices=[];const level=Number($('level').value),depth=level<=2?level:level===3?2:level===4?3:4;
+ ms.sort((a,d)=>(get(d.X,d.Y)?values[get(d.X,d.Y).t]:0)-(get(a.X,a.Y)?values[get(a.X,a.Y).t]:0));const candidates=level===5?ms.slice(0,24):level===4?ms.slice(0,18):ms.slice(0,14);
+ for(const m of candidates){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;let v=-search(c==='r'?'b':'r',depth-1,-Infinity,Infinity);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best){best=v;choices=[m]}else if(v===best)choices.push(m)}
+ const chosen=choices[Math.floor(Math.random()*choices.length)];busy=false;move(chosen);render();if(mode==='ai'&&!ended&&!aiStopped)setTimeout(()=>computer(turn),320);
  },120);
 }
 function xy(x,y){return [L+x*DX,T+y*DY]}
 function draw(){
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#e7c58f';ctx.fillRect(0,0,W,H);
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#e7c58f';ctx.fillRect(0,0,W,H);ctx.save();if(flipped){ctx.translate(W,H);ctx.rotate(Math.PI)}
  ctx.strokeStyle='#70441f';ctx.lineWidth=2;
  for(let y=0;y<10;y++){let a=xy(0,y),d=xy(8,y);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...d);ctx.stroke()}
  for(let x=0;x<9;x++){ctx.beginPath();ctx.moveTo(...xy(x,0));if(x===0||x===8)ctx.lineTo(...xy(x,9));else{ctx.lineTo(...xy(x,4));ctx.moveTo(...xy(x,5));ctx.lineTo(...xy(x,9))}ctx.stroke()}
@@ -119,16 +122,29 @@ function draw(){
  if(selected){const [X,Y]=xy(...selected);ctx.beginPath();ctx.arc(X,Y,25,0,Math.PI*2);ctx.strokeStyle='#258b50';ctx.lineWidth=3;ctx.stroke()}
  const k=king(turn);if(k&&inCheck(turn)){const [X,Y]=xy(...k);ctx.beginPath();ctx.arc(X,Y,26,0,Math.PI*2);ctx.strokeStyle='#e34b36';ctx.lineWidth=4;ctx.stroke()}
  for(let y=0;y<10;y++)for(let x=0;x<9;x++){const p=get(x,y);if(!p)continue;const [X,Y]=xy(x,y);ctx.save();ctx.shadowColor='#59371c88';ctx.shadowBlur=4;ctx.shadowOffsetY=2;ctx.beginPath();ctx.arc(X,Y,21,0,Math.PI*2);const g=ctx.createRadialGradient(X-7,Y-8,2,X,Y,23);g.addColorStop(0,'#fff2d6');g.addColorStop(1,'#d7b77f');ctx.fillStyle=g;ctx.fill();ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.lineWidth=2.2;ctx.strokeStyle=p.c==='r'?'#a52e24':'#30271e';ctx.stroke();ctx.fillStyle=p.c==='r'?'#b52f26':'#30271e';ctx.font='bold 27px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(names[p.t][p.c==='r'?0:1],X,Y+1);ctx.restore()}
- if(flipped){ctx.save();ctx.translate(W,H);ctx.rotate(Math.PI);ctx.restore()}
+ ctx.restore();
 }
 function render(){draw();$('undo').disabled=!history.length||busy;$('flip').disabled=busy;const redLost=[],blackLost=[];const starting=initial.map(v=>v[0]);const on=new Set();for(let y=0;y<10;y++)for(let x=0;x<9;x++)if(get(x,y))on.add(get(x,y).c+get(x,y).t);for(const id of starting)if(!on.has(id)){(id[0]==='r'?redLost:blackLost).push(names[id[1]][id[0]==='r'?0:1])}$('redLost').textContent=redLost.join(' ');$('blackLost').textContent=blackLost.join(' ')}
-function tap(e){if(busy||ended||turn!=='r')return;const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;let x=Math.round((px-L)/DX),y=Math.round((py-T)/DY);if(flipped){x=8-x;y=9-y}if(!inside(x,y)||Math.abs(px-(L+x*DX))>DX*.46||Math.abs(py-(T+y*DY))>DY*.46)return;
+function tap(e){if(mode!=='human'||busy||ended||turn!=='r')return;const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;let x=Math.round((px-L)/DX),y=Math.round((py-T)/DY);if(!inside(x,y)||Math.abs(px-(L+x*DX))>DX*.46||Math.abs(py-(T+y*DY))>DY*.46)return;
  if(selected&&options.some(([X,Y])=>X===x&&Y===y)){move({x:selected[0],y:selected[1],X:x,Y:y});if(!ended)computer();return}
  const p=get(x,y);if(p&&p.c==='r'){selected=[x,y];options=legalMoves(x,y);status('已选择'+names[p.t][0]+' · 请选择落点')}else{selected=null;options=[];status('请选择红方棋子')}render()}
 canvas.addEventListener('click',tap);
 $('restart').onclick=fresh;$('playAgain').onclick=fresh;
 $('undo').onclick=()=>{if(busy||!history.length)return;let n=history.pop();b=copy(n.b);turn=n.turn;lastMove=n.lastMove;ended=false;selected=null;options=[];if(turn==='b'&&history.length){n=history.pop();b=copy(n.b);turn=n.turn;lastMove=n.lastMove}$('overlay').style.display='none';render();status('已悔棋 · 轮到红方')};
 $('flip').onclick=()=>{flipped=!flipped;draw()};
+function recordAnalysis(){const red=evaluate('r');const pct=100/(1+Math.exp(-red/650));analysisHistory.push(Math.max(1,Math.min(99,pct)));if(analysisHistory.length>60)analysisHistory.shift();updateAnalysis()}
+function updateAnalysis(){const c=$('chart');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);g.strokeStyle='#ffffff22';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,h*i/4);g.lineTo(w,h*i/4);g.stroke()}g.strokeStyle='#d7b77f';g.lineWidth=3;g.beginPath();analysisHistory.forEach((v,i)=>{const x=analysisHistory.length<2?0:i*w/(analysisHistory.length-1),y=h-(v/100)*h;if(i===0)g.moveTo(x,y);else g.lineTo(x,y)});g.stroke();const red=evaluate('r'),rp=Math.max(1,Math.min(99,100/(1+Math.exp(-red/650))));$('redPct').textContent=Math.round(rp)+'%';$('blackPct').textContent=Math.round(100-rp)+'%';$('evalScore').textContent=(red>0?'+':'')+Math.round(red);$('evalText').textContent=red>250?'红方优势':red< -250?'黑方优势':'均势'}
+function setMode(m){aiStopped=true;mode=m;busy=false;['humanMode','aivai','endgame'].forEach(id=>$(id).classList.remove('active'));$(m==='human'?'humanMode':m==='ai'?'aivai':'endgame').classList.add('active');$('hint').textContent=m==='human'?'选择红棋，再点绿色位置落子':m==='ai'?'AI 自动对弈中 · 点击按钮可停止':'残局练习 · 你执红方';if(m==='human'){status('人机对弈 · 红方先行');}else if(m==='ai'){status('AI 对战准备中');startAI()}else loadEndgame();render()}
+function startAI(){aiStopped=false;mode='ai';if(turn!=='r'&&turn!=='b')turn='r';setTimeout(()=>computer(turn),180)}
+function loadEndgame(){freshPosition([
+[['rK',4,9],['rR',2,6],['rS',4,6],['bK',4,0],['bS',4,3]], 
+[['rK',3,9],['rC',4,6],['rS',2,7],['bK',5,0],['bS',6,2]],
+[['rK',4,9],['rH',3,7],['rS',4,6],['bK',4,0],['bS',3,3]]
+],0)}
+function freshPosition(sets,index){aiStopped=true;const a=sets[index];b=Array.from({length:10},()=>Array(9).fill(null));a.forEach(([id,x,y])=>b[y][x]={c:id[0],t:id[1]});turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];$('overlay').style.display='none';recordAnalysis();render();status('残局开始 · 红方先行')}
+$('endgame').onclick=()=>setMode('puzzle');$('aivai').onclick=()=>{if(mode==='ai'&&!aiStopped){aiStopped=true;mode='human';$('aivai').classList.remove('active');$('humanMode').classList.add('active');$('hint').textContent='AI 对战已暂停';status('AI 对战已暂停');return}setMode('ai')};
+$('humanMode').onclick=()=>setMode('human');$('analysisBtn').onclick=()=>{$('analysis').classList.toggle('show');updateAnalysis()};
+$('restart').onclick=()=>{if(mode==='puzzle')loadEndgame();else fresh()};
 fresh();
 })();
 </script>
