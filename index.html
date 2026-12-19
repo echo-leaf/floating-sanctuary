@@ -44,7 +44,7 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
-renderer physicallyCorrectLights=true;
+
 document.querySelector('#view').appendChild(renderer.domElement);
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
