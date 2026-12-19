@@ -125,7 +125,7 @@ function draw(){
  ctx.restore();
 }
 function render(){draw();$('undo').disabled=!history.length||busy;$('flip').disabled=busy;const redLost=[],blackLost=[];const starting=initial.map(v=>v[0]);const on=new Set();for(let y=0;y<10;y++)for(let x=0;x<9;x++)if(get(x,y))on.add(get(x,y).c+get(x,y).t);for(const id of starting)if(!on.has(id)){(id[0]==='r'?redLost:blackLost).push(names[id[1]][id[0]==='r'?0:1])}$('redLost').textContent=redLost.join(' ');$('blackLost').textContent=blackLost.join(' ')}
-function tap(e){if(mode!=='human'||busy||ended||turn!=='r')return;const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;let x=Math.round((px-L)/DX),y=Math.round((py-T)/DY);if(!inside(x,y)||Math.abs(px-(L+x*DX))>DX*.46||Math.abs(py-(T+y*DY))>DY*.46)return;
+function tap(e){if(mode!=='human'||busy||ended||turn!=='r')return;const r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;let x=Math.round((px-L)/DX),y=Math.round((py-T)/DY);if(flipped){x=8-x;y=9-y}if(!inside(x,y)||Math.abs(px-(L+(flipped?8-x:x)*DX))>DX*.46||Math.abs(py-(T+(flipped?9-y:y)*DY))>DY*.46)return;
  if(selected&&options.some(([X,Y])=>X===x&&Y===y)){move({x:selected[0],y:selected[1],X:x,Y:y});if(!ended)computer();return}
  const p=get(x,y);if(p&&p.c==='r'){selected=[x,y];options=legalMoves(x,y);status('已选择'+names[p.t][0]+' · 请选择落点')}else{selected=null;options=[];status('请选择红方棋子')}render()}
 canvas.addEventListener('click',tap);
@@ -136,7 +136,7 @@ function recordAnalysis(){const red=evaluate('r');const pct=100/(1+Math.exp(-red
 function updateAnalysis(){const c=$('chart');if(!c)return;const g=c.getContext('2d'),w=c.width,h=c.height;g.clearRect(0,0,w,h);g.strokeStyle='#ffffff22';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(0,h*i/4);g.lineTo(w,h*i/4);g.stroke()}g.strokeStyle='#d7b77f';g.lineWidth=3;g.beginPath();analysisHistory.forEach((v,i)=>{const x=analysisHistory.length<2?0:i*w/(analysisHistory.length-1),y=h-(v/100)*h;if(i===0)g.moveTo(x,y);else g.lineTo(x,y)});g.stroke();const red=evaluate('r'),rp=Math.max(1,Math.min(99,100/(1+Math.exp(-red/650))));$('redPct').textContent=Math.round(rp)+'%';$('blackPct').textContent=Math.round(100-rp)+'%';$('evalScore').textContent=(red>0?'+':'')+Math.round(red);$('evalText').textContent=red>250?'红方优势':red< -250?'黑方优势':'均势'}
 function setMode(m){aiStopped=true;mode=m;busy=false;['humanMode','aivai','endgame'].forEach(id=>$(id).classList.remove('active'));$(m==='human'?'humanMode':m==='ai'?'aivai':'endgame').classList.add('active');$('hint').textContent=m==='human'?'选择红棋，再点绿色位置落子':m==='ai'?'AI 自动对弈中 · 点击按钮可停止':'残局练习 · 你执红方';if(m==='human'){fresh();status('人机对弈 · 红方先行');}else if(m==='ai'){status('AI 对战准备中');startAI()}else loadEndgame();render()}
 function startAI(){aiStopped=false;mode='ai';if(turn!=='r'&&turn!=='b')turn='r';setTimeout(()=>computer(turn),180)}
-function loadEndgame(){freshPosition([
+let puzzleIndex=-1;function loadEndgame(){puzzleIndex=(puzzleIndex+1)%3;freshPosition([
 [['rK',4,9],['rR',2,6],['rS',4,6],['bK',4,0],['bS',4,3]], 
 [['rK',3,9],['rC',4,6],['rS',2,7],['bK',5,0],['bS',6,2]],
 [['rK',4,9],['rH',3,7],['rS',4,6],['bK',4,0],['bS',3,3]]
