@@ -16,7 +16,7 @@
 ## 在线游玩
 GitHub Pages 部署完成后访问：
 
-https://echo-leaf.github.io/floating-sanctuary/
+https://echo-leaf.github.io/floating-sanctuary/strategy-game/
 
 ## 地图与史实说明
 地图用战略地区节点和连线表达全球主要地区，不是精确行政边界多边形。游戏以历史事件日期、国家和主要背景为基准；玩家选择造成的变化会作为架空分支呈现。经济与军事实力数值属于游戏平衡参数，不是史实统计数据。
