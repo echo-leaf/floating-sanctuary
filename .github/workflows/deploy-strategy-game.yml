@@ -32,10 +32,16 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload game files
+      - name: Prepare combined site
+        run: |
+          mkdir -p _site/strategy-game
+          cp index.html README.md xiangqi.html _site/
+          cp -R strategy-game/. _site/strategy-game/
+          touch _site/.nojekyll
+      - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./strategy-game
+          path: ./_site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
