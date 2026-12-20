@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101923"><title>烽火纪元：世界棋局</title>
+<style>
+:root{--bg:#101923;--panel:#1b2935;--panel2:#243543;--line:#3c5261;--gold:#d5b36a;--text:#e8edf0;--muted:#9eafb9;--red:#c75d55;--blue:#5794b9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,"Microsoft YaHei",sans-serif;overflow:hidden}
+button{border:1px solid var(--line);background:#2b3e4d;color:var(--text);border-radius:8px;padding:10px 12px;font-weight:650;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:#876c38;border-color:#c9a75e}button:disabled{opacity:.4}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:1100px;margin:auto}
+header{padding:8px 10px;background:#17232e;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{font-weight:900;color:var(--gold);letter-spacing:1px}.stats{display:flex;gap:10px;flex-wrap:wrap;color:#dce5e9;font-size:12px}.stat b{color:var(--gold)}
+#main{flex:1;min-height:0;display:flex;position:relative}
+#mapwrap{flex:1;min-width:0;position:relative;background:#263b45}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#maphint{position:absolute;left:9px;top:8px;background:#101923c9;padding:7px 9px;border-radius:7px;color:#bdcbd2;font-size:11px;pointer-events:none}
+#side{width:290px;max-width:42%;background:#182630;border-left:1px solid var(--line);padding:10px;overflow:auto}
+h2{font-size:16px;margin:4px 0 10px;color:var(--gold)}h3{font-size:14px;margin:12px 0 7px;color:#d5e0e5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px;margin:7px 0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:5px 0}.muted{color:var(--muted)}.small{font-size:12px}.bar{height:7px;background:#0d151c;border-radius:9px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#c7a35b}
+#tabs{display:flex;gap:5px;padding:7px;background:#14202a;border-top:1px solid var(--line);overflow-x:auto}
+#tabs button{flex:1;min-width:62px;padding:10px 6px;font-size:12px;white-space:nowrap}#tabs button.active{background:#876c38;border-color:var(--gold)}
+#panelcontent{display:none}
+.campaign{border:1px solid #8b7447;background:linear-gradient(135deg,#283744,#1b2935);border-radius:10px;padding:10px;margin:7px 0}
+.campaign strong{color:#f0d99f}.tag{display:inline-block;border:1px solid #627582;border-radius:99px;padding:2px 7px;font-size:10px;color:#d5e0e5;margin:2px}
+button:focus-visible{outline:2px solid #f0d99f;outline-offset:2px}
+#maphint{z-index:1}
+
+#event{position:absolute;inset:0;background:#071018bb;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#eventbox{background:#1b2a36;border:1px solid var(--gold);border-radius:12px;padding:18px;max-width:420px;width:100%;box-shadow:0 15px 60px #000}
+#eventbox h2{margin-top:0}
+#start{position:absolute;inset:0;background:linear-gradient(145deg,#111d28,#293d48);z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
+#startbox{max-width:520px;width:100%;background:#192833;border:1px solid #60717a;border-radius:16px;padding:20px}
+.country{display:flex;justify-content:space-between;align-items:center;padding:10px;margin:7px 0;border:1px solid var(--line);border-radius:9px;background:#223440}
+#toast{position:absolute;bottom:65px;left:50%;transform:translateX(-50%);background:#0b141c;border:1px solid var(--gold);padding:9px 14px;border-radius:9px;display:none;z-index:8;max-width:90%;text-align:center}
+@media(max-width:700px){#main{flex-direction:column}#mapwrap{flex:1;min-height:38%}#side{width:100%;max-width:none;height:37%;border-left:0;border-top:1px solid var(--line)}#tabs button{min-width:55px;font-size:11px;padding:9px 4px}.stats{gap:7px;font-size:11px}header{padding:7px}.brand{font-size:13px}}
+@media(max-height:570px) and (orientation:landscape){#main{flex-direction:row}#mapwrap{min-height:0}#side{width:270px;height:auto;border-top:0;border-left:1px solid var(--line)}#tabs{max-width:100%}}
+</style></head>
+<body><div id="app">
+<header><div class="brand">⚑ 烽火纪元 <span class="muted">/ 世界棋局 <span class="muted">0.6 完整战役版</span></div><div class="stats" id="stats"></div><div><button id="pause">Ⅱ</button> <button id="speed">1×</button></div></header>
+<div id="main"><div id="mapwrap"><canvas id="map"></canvas><div id="maphint">地区颜色代表控制国 · 选中部队后点击相邻地区移动/进攻 · 双指缩放</div></div><aside id="side"><div id="sidecontent"></div></aside></div>
+<nav id="tabs"></nav><div id="toast"></div>
+<div id="event"><div id="eventbox"></div></div>
+<div id="start"><div id="startbox"><div class="brand">⚑ 烽火纪元</div><h1 style="margin:8px 0;color:#f0dfb7">世界棋局</h1><p class="muted">架空大陆「阿尔登」正走向全面危机。选择一个国家，建设工业、制定国策，并决定大陆的命运。</p><h3>选择你的国家</h3><div id="countries"></div><button id="continue" style="width:100%;margin-top:8px;display:none">继续上次战役</button><p class="small muted">单机大战略 · 自动保存 · 手机触控适配 · 0.6完整战役版 · 军队训练 · 补员 · 防御工事 · 战役存档</p></div></div>
+</div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), canvas=$("#map"),ctx=canvas.getContext("2d");
+const countries=[
+{id:"aur",name:"奥瑞恩联邦",color:"#477e9d",desc:"工业强国，资源充足，适合稳步扩张。",industry:8,manpower:90,stability:72,pp:65},
+{id:"val",name:"瓦尔尼斯人国",color:"#a75d50",desc:"陆军传统强大，但工业基础薄弱。",industry:5,manpower:120,stability:61,pp:55},
+{id:"sol",name:"索兰王国",color:"#9b854c",desc:"能源与贸易优势明显，外交空间广阔。",industry:6,manpower:75,stability:80,pp:70},
+{id:"nor",name:"诺斯克公社",color:"#668b68",desc:"人口众多，动员潜力巨大。",industry:6,manpower:140,stability:66,pp:60}
+];
+countries.push(
+{id:"est",name:"埃斯塔共和国",color:"#8c6f9e",desc:"山地防线坚固，擅长防御作战。",industry:5,manpower:85,stability:76,pp:62},
+{id:"mar",name:"马雷西亚",color:"#4e8f88",desc:"海洋贸易国家，拥有强大的舰队传统。",industry:7,manpower:65,stability:74,pp:68},
+{id:"dru",name:"德鲁瓦帝国",color:"#a17b57",desc:"幅员辽阔，拥有丰富的战略纵深。",industry:7,manpower:155,stability:58,pp:48},
+{id:"lyr",name:"莱瑞自由邦",color:"#8d9954",desc:"科研与工业创新领先，但常备军规模较小。",industry:8,manpower:55,stability:83,pp:75}
+);
+const regions=[
+{id:0,n:"灰港",owner:"aur",x:105,y:115,terrain:"平原",res:"钢铁",cap:true},
+{id:1,n:"北岭",owner:"aur",x:175,y:55,terrain:"山地",res:"铝",cap:false},
+{id:2,n:"松原",owner:"aur",x:240,y:125,terrain:"森林",res:"木材",cap:false},
+{id:3,n:"赤谷",owner:"val",x:330,y:100,terrain:"丘陵",res:"铁矿",cap:false},
+{id:4,n:"铁壁",owner:"val",x:400,y:175,terrain:"山地",res:"钢铁",cap:true},
+{id:5,n:"南原",owner:"val",x:320,y:255,terrain:"平原",res:"粮食",cap:false},
+{id:6,n:"金湾",owner:"sol",x:185,y:290,terrain:"沿海",res:"石油",cap:true},
+{id:7,n:"盐沼",owner:"sol",x:90,y:245,terrain:"湿地",res:"石油",cap:false},
+{id:8,n:"长河",owner:"nor",x:475,y:65,terrain:"平原",res:"粮食",cap:true},
+{id:9,n:"霜林",owner:"nor",x:520,y:145,terrain:"森林",res:"木材",cap:false},
+{id:10,n:"东岬",owner:"nor",x:490,y:255,terrain:"沿海",res:"铝",cap:false},
+{id:11,n:"王都",owner:"aur",x:260,y:205,terrain:"城市",res:"工业",cap:false}
+];
+regions.push(
+{id:12,n:"雾岭",owner:"est",x:55,y:85,terrain:"山地",res:"铁矿",cap:true},
+{id:13,n:"石门",owner:"est",x:70,y:165,terrain:"山地",res:"钢铁",cap:false},
+{id:14,n:"青谷",owner:"est",x:95,y:325,terrain:"丘陵",res:"粮食",cap:false},
+{id:15,n:"白沙港",owner:"mar",x:175,y:345,terrain:"沿海",res:"石油",cap:true},
+{id:16,n:"珊瑚湾",owner:"mar",x:275,y:320,terrain:"沿海",res:"铝",cap:false},
+{id:17,n:"海岬",owner:"mar",x:390,y:325,terrain:"沿海",res:"石油",cap:false},
+{id:18,n:"黑土城",owner:"dru",x:555,y:205,terrain:"平原",res:"粮食",cap:true},
+{id:19,n:"风车原",owner:"dru",x:555,y:285,terrain:"平原",res:"钢铁",cap:false},
+{id:20,n:"远东站",owner:"dru",x:550,y:25,terrain:"丘陵",res:"铝",cap:false},
+{id:21,n:"新曙光",owner:"lyr",x:270,y:35,terrain:"城市",res:"工业",cap:true},
+{id:22,n:"银湖",owner:"lyr",x:345,y:35,terrain:"森林",res:"木材",cap:false},
+{id:23,n:"钟塔",owner:"lyr",x:420,y:25,terrain:"平原",res:"工业",cap:false}
+);
+regions.forEach(r=>r.fort??=0);
+const initialOwners=regions.map(r=>r.owner);
+const links=[[0,1],[0,2],[0,7],[0,11],[1,2],[2,3],[2,11],[3,4],[3,8],[4,5],[4,9],[5,6],[5,11],[6,7],[8,9],[9,10],[4,10],[3,11],[12,1],[12,13],[13,0],[13,14],[14,7],[14,15],[15,6],[15,16],[16,5],[16,17],[17,10],[18,10],[18,9],[18,19],[19,17],[20,8],[20,18],[21,1],[21,22],[22,3],[22,23],[23,8],[23,9]];
+let G=null,selectedRegion=0,selectedUnit=null,tab="总览",running=true,speed=1,last=0,zoom=1,offset={x:0,y:0},drag=null,eventDone=false;
+function fresh(id){let c=countries.find(x=>x.id===id);return {country:id,day:1,year:1936,month:1,pp:c.pp,stability:c.stability,warSupport:35,industry:c.industry,manpower:c.manpower,factories:c.industry,steel:20,oil:12,food:30,equipment:50,tech:[],research:null,focus:null,focusDays:0,units:[{id:1,name:"第1步兵师",region:regions.find(r=>r.owner===id&&r.cap)?.id??0,str:75,org:85,supply:80,xp:0,entrench:0}],wars:[],buildings:{civilian:2,fort:0,port:0},doctrine:"balanced",relations:{aur:0,val:-10,sol:5,nor:0},losses:0,enemyLosses:0,log:["1936年1月，新的时代开始了。"],lastEvent:0,aircraft:8,ships:5,airPower:0,navalPower:0,aiUnits:[],productionMode:"装备",fronts:[],regionOwners:initialOwners.slice(),aiState:{},aiArmies:{},truce:{},campaign:"大陆统一",campaignWon:false,campaignLost:false,monthsAtWar:0,decisionsUsed:[],lastAiWarYear:0};}
+function syncOwners(){if(G?.regionOwners?.length===regions.length)regions.forEach((r,i)=>r.owner=G.regionOwners[i]);if(G?.regionForts?.length===regions.length)regions.forEach((r,i)=>r.fort=G.regionForts[i]||0);}
+function save(){if(G){G.regionOwners=regions.map(r=>r.owner);G.regionForts=regions.map(r=>r.fort||0);localStorage.setItem("fy-save",JSON.stringify(G));}}
+function load(){try{let x=JSON.parse(localStorage.getItem("fy-save"));if(x&&countries.some(c=>c.id===x.country)){
+regions.forEach(r=>r.fort??=0);x.regionForts??=regions.map(r=>r.fort||0);x.regionForts.forEach((v,i)=>{if(regions[i])regions[i].fort=v});x.units??=[];x.units.forEach(u=>{u.xp??=0;u.entrench??=0;u.str??=60;u.org??=60;u.supply??=60});x.aircraft??=8;x.ships??=5;x.airPower??=0;x.navalPower??=0;x.aiState??={};x.aiArmies??={};x.food??=30;x.warSupport??=35;x.buildings??={civilian:2,fort:0,port:0};x.buildings.fort??=0;x.doctrine??="balanced";x.regionOwners??=initialOwners.slice();x.truce??={};x.campaign??="大陆统一";x.campaignWon??=false;x.campaignLost??=false;x.monthsAtWar??=0;x.decisionsUsed??=[];x.lastAiWarYear??=0;return x}}catch(e){}return null}
+function owner(id){return countries.find(c=>c.id===id)}
+function toast(s){let t=$("#toast");t.textContent=s;t.style.display="block";clearTimeout(toast.tm);toast.tm=setTimeout(()=>t.style.display="none",2200)}
+function log(s){G.log.unshift(s);G.log=G.log.slice(0,20)}
+function start(id){regions.forEach((r,i)=>r.owner=initialOwners[i]);G=fresh(id);selectedRegion=regions.find(r=>r.owner===id&&r.cap).id;selectedUnit=1;$("#start").style.display="none";save();render()}
+function initStart(){let box=$("#countries");box.innerHTML="";countries.forEach(c=>{let d=document.createElement("div");d.className="country";d.innerHTML=`<div><b>${c.name}</b><div class="small muted">${c.desc}</div></div><button class="primary">选择</button>`;d.querySelector("button").onclick=()=>start(c.id);box.append(d)});if(load())$("#continue").style.display="block"}
+$("#continue").onclick=()=>{G=load();syncOwners();$("#start").style.display="none";selectedRegion=regions.find(r=>r.owner===G.country&&r.cap)?.id??0;selectedUnit=G.units?.[0]?.id??null;render()};
+const tabs=["总览","国策","科研","生产","军队","空军","海军","外交","决议","战争"];
+$("#tabs").innerHTML=tabs.map(t=>`<button data-tab="${t}">${t}</button>`).join("");
+$("#tabs").addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;tab=b.dataset.tab;renderSide()});
+$("#pause").onclick=()=>{running=!running;$("#pause").textContent=running?"Ⅱ":"▶"};
+$("#speed").onclick=()=>{speed=speed===1?2:speed===2?4:1;$("#speed").textContent=speed+"×"};
+function stats(){let c=owner(G.country);$("#stats").innerHTML=`<span>${c.name}</span><span>📅 ${G.year}/${String(G.month).padStart(2,"0")}/${G.day}</span><span>政治 <b>${Math.floor(G.pp)}</b></span><span>工厂 <b>${G.factories}</b></span><span>人力 <b>${Math.floor(G.manpower)}K</b></span><span>装备 <b>${Math.floor(G.equipment)}</b></span>`}
+function render(){stats();renderSide();draw();$("#tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab))}
+function regionInfo(r){let c=owner(r.owner);return `<div class="card"><div class="row"><b>${r.n}</b><span>${c.name}</span></div><div class="small muted">${r.terrain} · 资源：${r.res}${r.cap?" · 首都":""} · 要塞等级：${r.fort||0}</div><div class="row"><span>控制权</span><b>${c.name}</b></div></div>`}
+function renderSide(){if(!G)return;let c=owner(G.country),r=regions[selectedRegion],unit=G.units.find(u=>u.id===selectedUnit);let out=`<h2>${tab}</h2>`;
+if(tab==="总览"){out+=`<div class="card"><div class="row"><b>${c.name}</b><span class="muted">国家概况</span></div><div class="row"><span>稳定度</span><b>${G.stability}%</b></div><div class="bar"><i style="width:${G.stability}%"></i></div><div class="row"><span>战争支持度</span><b>${G.warSupport}%</b></div><div class="bar"><i style="width:${G.warSupport}%"></i></div><div class="row"><span>政治点数</span><b>${Math.floor(G.pp)}</b></div><div class="row"><span>钢铁 / 石油 / 粮食</span><b>${G.steel} / ${G.oil} / ${G.food}</b></div><div class="row"><span>战斗机 / 舰艇</span><b>${G.aircraft||0} / ${G.ships||0}</b></div></div><div class="campaign"><div class="row"><strong>战役目标：${G.campaign||"大陆统一"}</strong><span class="tag">${G.campaignWon?"已胜利":G.campaignLost?"战役失败":"进行中"}</span></div><div class="small">控制至少 16 个地区，并占领至少 3 个敌国首都；失去全部本土且部队无法夺回阵地将导致战败。</div><div class="row"><span>领土控制</span><b>${regions.filter(x=>x.owner===G.country).length}/24</b></div><div class="bar"><i style="width:${Math.min(100,regions.filter(x=>x.owner===G.country).length/16*100)}%"></i></div><div class="row"><span>敌国首都控制</span><b>${regions.filter(x=>x.cap&&x.owner===G.country&&initialOwners[ x.id ]!==G.country).length}</b></div></div><h3>国家动态</h3><div class="card small">${G.log.slice(0,6).map(x=>`<div style="margin:5px 0">• ${x}</div>`).join("")}</div><button id="savebtn">立即保存</button> <button id="helpbtn">玩法说明</button> <button id="menubtn">返回主菜单</button>`}
+if(tab==="国策"){let f=[["重整行政体系","花费 35 政治点数 · 稳定度 +8"],["钢铁优先计划","花费 40 政治点数 · 工业 +2"],["全民动员","花费 45 政治点数 · 人力 +35K"],["边境防御工事","花费 30 政治点数 · 防御加成"]];out+=`<p class="muted small">选择一项国家路线。国策需要时间完成，期间不可更换。</p>${f.map((x,i)=>`<div class="card"><b>${x[0]}</b><div class="small muted">${x[1]}</div><button data-focus="${i}" style="margin-top:8px;width:100%" ${G.focus!==null?"disabled":""}>${G.focus===i?"进行中":G.tech.includes("f"+i)?"已完成":"启动国策"}</button></div>`).join("")}${G.focus!==null?`<div class="bar"><i style="width:${G.focusDays/60*100}%"></i></div><div class="small muted">进度：${G.focusDays}/60天</div>`:""}`}
+if(tab==="科研"){let tech=[["工业流水线","工业产出 +15%", "t1"],["步兵装备改良","部队战斗力 +12%","t2"],["后勤体系","补给恢复 +20%","t3"],["无线电通信","组织度 +10%","t4"]];out+=`<p class="muted small">研究一项科技需要 90 天，同一时间只能研究一项。</p>${tech.map(x=>`<div class="card"><b>${x[0]}</b><div class="small muted">${x[1]}</div><button data-tech="${x[2]}" style="margin-top:7px;width:100%" ${G.tech.includes(x[2])||G.research?"disabled":""}>${G.tech.includes(x[2])?"已掌握":G.research===x[2]?"研究中":"开始研究"}</button></div>`).join("")}${G.research?`<div class="small muted">研究进度 ${G.researchDays||0}/90 天</div>`:""}`}
+if(tab==="生产"){out+=`<div class="card"><b>军工生产线</b><p class="small muted">每月根据工厂数量生产装备。扩建工业可提高产能。</p><div class="row"><span>军工厂</span><b>${G.factories}</b></div><div class="row"><span>每月装备产量</span><b>${G.factories*2}</b></div><div class="row"><span>当前装备库存</span><b>${Math.floor(G.equipment)}</b></div></div><button id="build" class="primary" style="width:100%">投入 50 政治点数扩建工厂</button><button id="buy" style="width:100%;margin-top:8px">贸易采购装备（-10政治，+15装备）</button><button id="civilbuild" style="width:100%;margin-top:8px">建设民用工厂（-45政治点数）</button><button id="fortbuild" style="width:100%;margin-top:8px">在当前地区修建要塞（-25政治，-10钢铁）</button><div class="small muted">当前地区要塞等级：${regions[selectedRegion].fort||0}</div>`}
+if(tab==="军队"){out+=`<div class="card"><b>陆军序列</b><div class="small muted">选择部队，再点击地图上的相邻地区移动或进攻。</div></div>${G.units.map(u=>`<div class="card"><div class="row"><b>${u.name}</b><button data-unit="${u.id}">${selectedUnit===u.id?"已选中":"选择"}</button></div><div class="small">战斗力 ${u.str} · 组织度 ${u.org} · 补给 ${u.supply} · 经验 ${Math.floor(u.xp||0)}</div><div class="bar"><i style="width:${u.org}%"></i></div><div class="small muted">驻扎：${regions[u.region].n} · ${u.entrench>0?`筑垒 ${u.entrench}`:"尚未构筑阵地"}</div><div class="row" style="margin-top:7px"><button data-train="${u.id}">训练（-5装备）</button><button data-reinforce="${u.id}">补员（-8人力）</button><button data-entrench="${u.id}">构筑阵地</button></div></div>`).join("")}<button id="recruit" class="primary" style="width:100%">征募步兵师（人力 -15K，装备 -20）</button><div class="card" style="margin-top:9px"><b>陆军学说</b><div class="small muted">选择全国军队的作战侧重，切换需要 20 政治点数。</div><select id="doctrine" style="width:100%;margin-top:7px;background:#243543;color:#e8edf0;padding:9px;border-radius:7px"><option value="balanced" ${G.doctrine==="balanced"?"selected":""}>均衡作战：攻防平衡</option><option value="offensive" ${G.doctrine==="offensive"?"selected":""}>闪电突击：攻击 +18%，防御 -8%</option><option value="defensive" ${G.doctrine==="defensive"?"selected":""}>纵深防御：防御 +20%，攻击 -8%</option><option value="logistics" ${G.doctrine==="logistics"?"selected":""}>后勤优先：补给恢复 +50%</option></select></div>`}
+if(tab==="空军"){out+=`<div class="card"><b>空军司令部</b><div class="row"><span>战斗机库存</span><b>${G.aircraft||0}</b></div><div class="row"><span>空中优势</span><b>${G.airPower||0}%</b></div><div class="small muted">空军可为地面部队提供支援。每月维护需要石油。</div></div><button id="buildair" class="primary" style="width:100%">生产战斗机（-12装备，-4钢铁）</button><button id="airmission" style="width:100%;margin-top:8px">执行空中巡逻（-3石油）</button>`}
+if(tab==="海军"){out+=`<div class="card"><b>海军司令部</b><div class="row"><span>舰艇数量</span><b>${G.ships||0}</b></div><div class="row"><span>海上控制力</span><b>${G.navalPower||0}%</b></div><div class="small muted">海军控制海域可保护贸易航线并增加石油收入。</div></div><button id="buildship" class="primary" style="width:100%">建造护卫舰（-25装备，-8钢铁）</button><button id="patrol" style="width:100%;margin-top:8px">组织海上巡逻（-4石油）</button>`}
+if(tab==="外交"){out+=`<p class="muted small">与邻国建立关系。战争需要政治准备，并非点击即刻获胜。</p>${countries.filter(x=>x.id!==G.country).map(x=>`<div class="card"><b>${x.name}</b><div class="small muted">关系：${G.relations[x.id]??0}</div><button data-dip="${x.id}" style="margin-top:7px;width:100%">提出互不侵犯条约（-15政治）</button><button data-war="${x.id}" style="margin-top:5px;width:100%">宣战（-35政治）</button></div>`).join("")}`}
+if(tab==="决议"){out+=`<p class="muted small">国家决议是短期政策。每项决议都有政治、经济或社会代价。</p>
+<div class="card"><b>部分动员</b><div class="small muted">消耗 25 政治点数、稳定度 -4，获得 45K 人力与 30 装备。</div><button data-decision="mobilize" style="width:100%;margin-top:7px">执行部分动员</button></div>
+<div class="card"><b>战时配给</b><div class="small muted">消耗 8 政治点数，粮食 +25，稳定度 -2。</div><button data-decision="ration" style="width:100%;margin-top:7px">实施配给制度</button></div>
+<div class="card"><b>后勤优先</b><div class="small muted">消耗 20 政治点数与 10 钢铁，所有部队补给 +25。</div><button data-decision="supply" style="width:100%;margin-top:7px">整顿后勤网络</button></div>
+<div class="card"><b>国家工业计划</b><div class="small muted">消耗 30 政治点数与 12 钢铁，工业 +1、稳定度 +2。</div><button data-decision="industry" style="width:100%;margin-top:7px">启动工业计划</button></div>`}
+if(tab==="战争"){out+=`<div class="card"><b>战争与伤亡统计</b><div class="row"><span>我方损失</span><b>${G.losses}</b></div><div class="row"><span>敌方损失</span><b>${G.enemyLosses}</b></div><div class="row"><span>当前战争</span><b>${G.wars.length} 场</b></div><div class="row"><span>空中优势 / 海上控制</span><b>${G.airPower||0}% / ${G.navalPower||0}%</b></div></div>${G.wars.length?G.wars.map(w=>`<div class="card">${owner(w.enemy).name} · ${w.progress}% 战争进度</div>`).join(""):"<p class='muted'>目前处于和平时期。建设军队，谨慎选择战争。</p>"}`}
+out+=`<h3>地区情报</h3>${regionInfo(r)}<div class="small muted">点击地图上的其他地区查看详细信息。</div>`;
+$("#sidecontent").innerHTML=out;
+$("#sidecontent").querySelectorAll("[data-focus]").forEach(b=>b.onclick=()=>{let i=+b.dataset.focus;if(G.pp<30){toast("政治点数不足");return}G.pp-=i===1?40:i===2?45:i===0?35:30;G.focus=i;G.focusDays=0;log("启动国策："+["重整行政体系","钢铁优先计划","全民动员","边境防御工事"][i]);render()});
+$("#sidecontent").querySelectorAll("[data-tech]").forEach(b=>b.onclick=()=>{G.research=b.dataset.tech;G.researchDays=0;toast("已开始研究");render()});
+$("#sidecontent").querySelectorAll("[data-unit]").forEach(b=>b.onclick=()=>{selectedUnit=+b.dataset.unit;renderSide();draw()});
+$("#sidecontent").querySelectorAll("[data-dip]").forEach(b=>b.onclick=()=>{let id=b.dataset.dip;if(G.pp<15)return toast("政治点数不足");G.pp-=15;G.relations[id]=(G.relations[id]||0)+25;G.truce[id]=G.year+2;log("与"+owner(id).name+"签署为期两年的互不侵犯条约");toast("条约生效两年");render()});
+$("#sidecontent").querySelectorAll("[data-war]").forEach(b=>b.onclick=()=>{let id=b.dataset.war;if(G.pp<35)return toast("政治点数不足");if(G.wars.some(w=>w.enemy===id))return toast("已经处于战争状态");G.pp-=35;G.wars.push({enemy:id,progress:0});G.warSupport=Math.min(100,G.warSupport+10);log("向"+owner(id).name+"宣战！");toast("战争开始！请调动部队进攻相邻地区");render()});
+
+$('[data-decision="mobilize"]')?.addEventListener("click",()=>{if(G.pp<25)return toast("政治点数不足");G.pp-=25;G.manpower+=45;G.equipment+=30;G.stability=Math.max(0,G.stability-4);G.warSupport=Math.min(100,G.warSupport+8);log("政府宣布部分动员，预备役开始报到");render()});
+$('[data-decision="ration"]')?.addEventListener("click",()=>{if(G.pp<8)return toast("政治点数不足");G.pp-=8;G.food+=25;G.stability=Math.max(0,G.stability-2);log("实施战时配给，粮食储备增加");render()});
+$('[data-decision="supply"]')?.addEventListener("click",()=>{if(G.pp<20||G.steel<10)return toast("政治点数或钢铁不足");G.pp-=20;G.steel-=10;G.units.forEach(u=>u.supply=Math.min(100,u.supply+25));log("后勤部门完成一次全国补给整顿");render()});
+$('[data-decision="industry"]')?.addEventListener("click",()=>{if(G.pp<30||G.steel<12)return toast("政治点数或钢铁不足");G.pp-=30;G.steel-=12;G.industry++;G.factories++;G.stability=Math.min(100,G.stability+2);log("国家工业计划落地，新生产线投入使用");render()});
+if($("#savebtn"))$("#savebtn").onclick=()=>{save();toast("战役已保存")};
+if($("#menubtn"))$("#menubtn").onclick=()=>{save();running=false;$("#start").style.display="flex";initStart();};
+if($("#helpbtn"))$("#helpbtn").onclick=()=>showEvent("快速入门","推进时间获取政治点数、装备和资源。先扩建工厂、研究科技、征募部队；在「外交」宣战后，进入「军队」选中师，再点地图上相邻敌方地区发动进攻。山地、森林和湿地会显著提高防守方优势，组织度与补给不足时不要强攻。占领敌国首都和足够多地区推进战役目标。敌军会逐步扩军并反击，注意补给、粮食与稳定度。游戏会自动保存领土和战役进度。", "明白");
+if($("#build"))$("#build").onclick=()=>{if(G.pp<50)return toast("政治点数不足");G.pp-=50;G.factories++;G.industry++;log("新建一座军工厂");render()};
+if($("#civilbuild"))$("#civilbuild").onclick=()=>{if(G.pp<45)return toast("政治点数不足");G.pp-=45;G.buildings.civilian++;G.factories++;log("民用工厂建设完成");render()};
+if($("#buy"))$("#buy").onclick=()=>{if(G.pp<10)return toast("政治点数不足");G.pp-=10;G.equipment+=15;toast("贸易采购完成");render()};
+if($("#buildair"))$("#buildair").onclick=()=>{if(G.equipment<12||G.steel<4)return toast("装备或钢铁不足");G.equipment-=12;G.steel-=4;G.aircraft=(G.aircraft||0)+1;toast("战斗机交付空军");render()};
+if($("#airmission"))$("#airmission").onclick=()=>{if(G.oil<3)return toast("石油不足");G.oil-=3;G.airPower=Math.min(100,(G.airPower||0)+12);toast("空中巡逻完成，空中优势提升");render()};
+if($("#buildship"))$("#buildship").onclick=()=>{if(G.equipment<25||G.steel<8)return toast("装备或钢铁不足");G.equipment-=25;G.steel-=8;G.ships=(G.ships||0)+1;toast("新舰艇加入海军");render()};
+if($("#patrol"))$("#patrol").onclick=()=>{if(G.oil<4)return toast("石油不足");G.oil-=4;G.navalPower=Math.min(100,(G.navalPower||0)+15);toast("海上巡逻完成，海上控制力提升");render()};
+if($("#recruit"))$("#recruit").onclick=()=>{if(G.manpower<15||G.equipment<20)return toast("人力或装备不足");G.manpower-=15;G.equipment-=20;let id=Math.max(0,...G.units.map(u=>u.id))+1;G.units.push({id,name:"第"+id+"步兵师",region:G.units[0]?.region??selectedRegion,str:65,org:70,supply:70});log("新编第"+id+"步兵师");render()};
+if($("#sidecontent").querySelector("[data-train]")){$("#sidecontent").querySelectorAll("[data-train]").forEach(b=>b.onclick=()=>{let u=G.units.find(x=>x.id===+b.dataset.train);if(!u||G.equipment<5)return toast("装备不足");G.equipment-=5;u.org=Math.min(100,u.org+12);u.xp=Math.min(100,(u.xp||0)+8);log(u.name+"完成军事训练，经验提升");render()})}
+$("#sidecontent").querySelectorAll("[data-reinforce]").forEach(b=>b.onclick=()=>{let u=G.units.find(x=>x.id===+b.dataset.reinforce);if(!u||G.manpower<8||G.equipment<8)return toast("人力或装备不足");G.manpower-=8;G.equipment-=8;u.str=Math.min(100,u.str+12);u.org=Math.min(100,u.org+8);log(u.name+"完成补员与装备补充");render()});
+$("#sidecontent").querySelectorAll("[data-entrench]").forEach(b=>b.onclick=()=>{let u=G.units.find(x=>x.id===+b.dataset.entrench);if(!u)return;if(u.entrench>=5)return toast("阵地工事已达到最高等级");if(G.steel<4)return toast("钢铁不足");G.steel-=4;u.entrench++;u.org=Math.min(100,u.org+4);log(u.name+"在"+regions[u.region].n+"构筑阵地");render()});
+if($("#doctrine"))$("#doctrine").onchange=e=>{if(e.target.value===G.doctrine)return;if(G.pp<20){toast("政治点数不足");e.target.value=G.doctrine;return}G.pp-=20;G.doctrine=e.target.value;log("陆军学说调整为："+({balanced:"均衡作战",offensive:"闪电突击",defensive:"纵深防御",logistics:"后勤优先"}[G.doctrine]));render()};
+if($("#fortbuild"))$("#fortbuild").onclick=()=>{let r=regions[selectedRegion];if(r.owner!==G.country)return toast("只能在己方地区修建要塞");if(G.pp<25||G.steel<10)return toast("政治点数或钢铁不足");if((r.fort||0)>=5)return toast("该地区要塞已达最高等级");G.pp-=25;G.steel-=10;r.fort=(r.fort||0)+1;log("在"+r.n+"修建了等级"+r.fort+"的要塞");render()};
+
+}
+function showEvent(title,body,button){$("#eventbox").innerHTML=`<h2>${title}</h2><p>${body}</p><button class="primary" id="eventok">${button||"确定"}</button>`;$("#event").style.display="flex";$("#eventok").onclick=()=>$("#event").style.display="none"}
+function draw(){if(!G)return;let rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=rect.width*dpr;canvas.height=rect.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);let w=rect.width,h=rect.height;ctx.fillStyle="#29434b";ctx.fillRect(0,0,w,h);
+ctx.save();let scale=Math.min(w/600,h/350)*zoom;ctx.translate((w-600*scale)/2+offset.x,(h-350*scale)/2+offset.y);ctx.scale(scale,scale);
+ctx.strokeStyle="#769096";ctx.lineWidth=2;ctx.setLineDash([4,5]);for(let x=20;x<600;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,350);ctx.stroke()}ctx.setLineDash([]);
+links.forEach(([a,b])=>{let A=regions[a],B=regions[b];ctx.strokeStyle="#9eb0a0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()});
+regions.forEach(r=>{let c=owner(r.owner),selected=r.id===selectedRegion;ctx.beginPath();ctx.arc(r.x,r.y,selected?27:23,0,Math.PI*2);ctx.fillStyle=c.color;ctx.fill();ctx.lineWidth=selected?4:2;ctx.strokeStyle=selected?"#f5d58a":"#d0d8ce";ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText(r.n,r.x,r.y+4);if(r.cap){ctx.fillStyle="#f3d58c";ctx.font="12px sans-serif";ctx.fillText("★",r.x+18,r.y-17)}if(r.fort){ctx.fillStyle="#fff0b5";ctx.font="10px sans-serif";ctx.fillText("堡"+r.fort,r.x-18,r.y-20)}});
+G.units.forEach(u=>{let r=regions[u.region];ctx.fillStyle="#f0e7cf";ctx.beginPath();ctx.roundRect(r.x-9,r.y+22,18,14,3);ctx.fill();ctx.fillStyle="#19242c";ctx.font="bold 10px sans-serif";ctx.textAlign="center";ctx.fillText("步",r.x,r.y+33);if(u.id===selectedUnit){ctx.strokeStyle="#ffe39b";ctx.lineWidth=2;ctx.beginPath();ctx.arc(r.x,r.y,33,0,Math.PI*2);ctx.stroke()}});
+ctx.restore()}
+function coords(e){let rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height,scale=Math.min(w/600,h/350)*zoom;return {x:(e.clientX-rect.left-(w-600*scale)/2-offset.x)/scale,y:(e.clientY-rect.top-(h-350*scale)/2-offset.y)/scale}}
+canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:false}});
+canvas.addEventListener("pointerup",e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>8){offset.x+=dx;offset.y+=dy;draw();drag=null;return}let p=coords(e),r=regions.find(r=>Math.hypot(r.x-p.x,r.y-p.y)<28);if(r){if(selectedUnit&&tab==="军队"){let u=G.units.find(u=>u.id===selectedUnit);if(u&&u.region!==r.id){let adjacent=links.some(([a,b])=>(a===u.region&&b===r.id)||(b===u.region&&a===r.id));if(!adjacent){toast("只能移动到相邻地区");}else if(r.owner!==G.country&&!G.wars.some(w=>w.enemy===r.owner)){toast("尚未与该国交战");}else{if(r.owner!==G.country){let previousOwner=r.owner;let terrainPenalty=r.terrain==="山地"?.72:r.terrain==="森林"?.88:r.terrain==="湿地"?.78:1;let techBonus=G.tech.includes("t2")?1.12:1;let airBonus=(G.airPower||0)>20?1.12:1;let doctrineAtk=G.doctrine==="offensive"?1.18:G.doctrine==="defensive"?.92:1;let doctrineDef=G.doctrine==="defensive"?1.2:G.doctrine==="offensive"?.92:1;let power=u.str*u.org/100*(.55+u.supply/220)*terrainPenalty*techBonus*airBonus*(1+(u.xp||0)/250)*doctrineAtk,def=((r.cap?58:40)+(r.terrain==="山地"?18:r.terrain==="森林"?9:r.terrain==="湿地"?14:0)+(r.fort||0)*12)*doctrineDef+Math.random()*24;if(power>def){G.losses+=Math.floor(Math.random()*5+2);G.enemyLosses+=Math.floor(Math.random()*9+5);r.owner=G.country;u.region=r.id;u.org=Math.max(20,u.org-18);u.str=Math.max(25,u.str-7);u.xp=Math.min(100,(u.xp||0)+12);u.entrench=0;let war=G.wars.find(w=>w.enemy===previousOwner);if(war)war.progress=Math.min(100,war.progress+20);log("我军攻占"+r.n+"！");toast("战斗胜利，地区已占领");
+ let enemyLand=regions.filter(x=>x.owner===previousOwner).length,enemyCapital=regions.find(x=>x.cap&&initialOwners[x.id]===previousOwner);
+ if(enemyCapital&&enemyCapital.owner===G.country){if(war)war.progress=Math.min(100,war.progress+35);log("敌国首都失守，战争局势发生决定性变化！");}
+ if(enemyLand===0){G.wars=G.wars.filter(x=>x.enemy!==previousOwner);G.pp+=30;G.stability=Math.min(100,G.stability+10);log(owner(previousOwner).name+"已失去全部领土，宣布投降！");}}else{G.losses+=Math.floor(Math.random()*10+5);u.org=Math.max(10,u.org-30);u.xp=Math.max(0,(u.xp||0)-2);log("对"+r.n+"的进攻受挫");toast("进攻受挫，部队组织度下降")}}else{u.region=r.id;toast("部队已移动至"+r.n)}}}}selectedRegion=r.id;renderSide();draw();save()}drag=null});
+function ownerByOriginal(id){return regions[id].owner}
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.7,Math.min(2.2,zoom+(e.deltaY<0?.1:-.1)));draw()},{passive:false});
+let touches={};canvas.addEventListener("touchstart",e=>{if(e.touches.length===2)touches.dist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});canvas.addEventListener("touchmove",e=>{if(e.touches.length===2&&touches.dist){let d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoom=Math.max(.7,Math.min(2.2,zoom*d/touches.dist));touches.dist=d;draw()}},{passive:true});
+function tick(){if(!G||!running)return;for(let k=0;k<speed;k++){G.day++;if(G.day>30){G.day=1;G.month++;G.pp+=5;G.equipment+=G.factories*2;G.steel+=Math.max(1,G.industry/3);G.oil+=1;G.food+=2;
+ // Independent AI countries develop, mobilize and react to border wars.
+ countries.filter(x=>x.id!==G.country).forEach(ai=>{
+   if(!G.aiState)G.aiState={};
+   let st=G.aiState[ai.id]||(G.aiState[ai.id]={industry:ai.industry,army:1,stance:0});
+   st.industry=Math.min(18,st.industry+(Math.random()<.55?1:0));
+   if(Math.random()<.45)st.army=Math.min(8,st.army+1);
+   if(G.wars.some(w=>w.enemy===ai.id)&&Math.random()<.35)G.enemyLosses+=Math.floor(Math.random()*3);
+ });
+ G.units.forEach(u=>{u.org=Math.min(100,u.org+5);u.supply=Math.min(100,u.supply+(G.doctrine==="logistics"?6:4));u.entrench=Math.min(5,(u.entrench||0)+.08)});
+ // Resource economy and readiness: an oversized army consumes supplies.
+ let upkeep=G.units.length*1.2;
+ G.food=Math.max(0,G.food-upkeep);
+ if(G.food===0){G.stability=Math.max(0,G.stability-1);G.units.forEach(u=>u.org=Math.max(15,u.org-3));}
+ if(G.oil<3){G.airPower=Math.max(0,(G.airPower||0)-4);G.navalPower=Math.max(0,(G.navalPower||0)-3);}
+ // AI armies grow over time; enemies at war may launch a limited counterattack.
+ countries.filter(ai=>ai.id!==G.country).forEach(ai=>{
+   let st=G.aiState[ai.id]||(G.aiState[ai.id]={army:1,industry:ai.industry});
+   st.army=Math.min(7,st.army+(Math.random()<.18?1:0));
+   if(G.wars.some(w=>w.enemy===ai.id)&&Math.random()<.24){
+     let frontier=regions.filter(r=>r.owner===G.country&&links.some(([a,b])=>(a===r.id&&regions[b].owner===ai.id)||(b===r.id&&regions[a].owner===ai.id)));
+     if(frontier.length){
+       let target=frontier[Math.floor(Math.random()*frontier.length)];
+       let garrison=G.units.filter(u=>u.region===target.id).reduce((n,u)=>n+u.str*u.org/100,0);
+       let enemyPower=28+st.army*7+Math.random()*25;let fortBonus=(target.fort||0)*12+(G.doctrine==="defensive"?14:0)+G.units.filter(u=>u.region===target.id).reduce((n,u)=>n+(u.entrench||0)*3,0);
+       if(enemyPower>garrison+fortBonus+18){
+         target.owner=ai.id;G.losses+=Math.floor(2+Math.random()*5);
+         G.units.filter(u=>u.region===target.id).forEach(u=>{u.org=Math.max(10,u.org-22);u.region=regions.find(r=>r.owner===G.country)?.id??u.region;});
+         log(ai.name+"发动反击，夺回"+target.n+"！");
+       }else{G.enemyLosses+=Math.floor(2+Math.random()*5);log("我军守住了"+target.n+"，敌军反击受挫。");}
+     }
+   }
+ });
+ if(G.month>12){G.month=1;G.year++;G.manpower+=3;G.aircraft+=Math.floor(G.factories/4);
+countries.filter(x=>x.id!==G.country).forEach(ai=>{let owned=regions.filter(r=>r.owner===ai.id).length;if(Math.random()<.22){ai.industry=Math.min(18,ai.industry+1);if(owned>0&&Math.random()<.35)log(ai.name+"扩大了军工生产");}if(Math.random()<.12&&owned>0){let target=regions.find(r=>r.owner===G.country&&links.some(([a,b])=>(a===r.id&&regions[b].owner===ai.id)||(b===r.id&&regions[a].owner===ai.id)));if(target&&Math.random()<.18)log(ai.name+"在边境举行军事演习");}});
+G.ships+=G.buildings.port>0?1:0;G.stability=Math.max(0,Math.min(100,G.stability+(G.stability<55?1:0)));
+ // In later years, a hostile rival can open a second front if the player is isolated.
+ if(G.year>=1938&&G.lastAiWarYear!==G.year&&G.wars.length===0&&Math.random()<.22){
+   let candidates=countries.filter(ai=>ai.id!==G.country&&(!G.truce[ai.id]||G.year>=G.truce[ai.id])&&((G.relations[ai.id]??0)<5));
+   if(candidates.length){let foe=candidates[Math.floor(Math.random()*candidates.length)];G.wars.push({enemy:foe.id,progress:0});G.lastAiWarYear=G.year;G.warSupport=Math.max(0,G.warSupport-5);log(foe.name+"因外交危机向我国宣战！");showEvent("外交危机升级",foe.name+"宣布与我国进入战争状态。请立即组织边境防御。","进入战时状态");}
+ }
+}}
+if(G.focus!==null){G.focusDays++;if(G.focusDays>=60){let i=G.focus;G.tech.push("f"+i);if(i===0)G.stability=Math.min(100,G.stability+8);if(i===1){G.factories+=2;G.industry+=2}if(i===2)G.manpower+=35;if(i===3)G.units.forEach(u=>u.str+=8);log("国策完成："+["重整行政体系","钢铁优先计划","全民动员","边境防御工事"][i]);G.focus=null;G.focusDays=0}}
+if(G.research){G.researchDays=(G.researchDays||0)+1;if(G.researchDays>=90){G.tech.push(G.research);log("科研完成："+G.research);G.research=null;G.researchDays=0}}
+G.wars.forEach(w=>{G.units.forEach(u=>{u.supply=Math.max(25,u.supply-1);});let our=G.units.some(u=>regions[u.region].owner===G.country);if(our&&Math.random()<.03)w.progress=Math.min(100,w.progress+1);if(w.progress>=100){log("战争胜利！敌国请求停战。");G.wars=G.wars.filter(x=>x!==w);G.pp+=35;G.stability=Math.min(100,G.stability+8)}});
+if(G.day===1&&G.month%4===0){let rivals=countries.filter(x=>x.id!==G.country);let rival=rivals[Math.floor(Math.random()*rivals.length)];log(rival.name+"宣布扩大军备生产。");}
+if(G.day===15&&G.month!==G.lastEvent){G.lastEvent=G.month;let events=[["工人要求改善待遇","工业区出现劳资争议。选择提高待遇，稳定度上升；或维持现状。",()=>{G.pp=Math.max(0,G.pp-10);G.stability=Math.min(100,G.stability+5)}],["边境紧张","邻国军演引发社会关注。加强警戒需要政治资源。",()=>{G.warSupport=Math.min(100,G.warSupport+8);G.pp=Math.max(0,G.pp-8)}],["丰收季节","农业收成超出预期。",()=>{G.food+=15;G.stability=Math.min(100,G.stability+3)}]];let ev=events[Math.floor(Math.random()*events.length)];showEvent(ev[0],ev[1],"接受");$("#eventok").onclick=()=>{$("#event").style.display="none";ev[2]();render()}}}
+let owned=regions.filter(x=>x.owner===G.country).length;
+ let capturedCaps=regions.filter(x=>x.cap&&x.owner===G.country&&initialOwners[x.id]!==G.country).length;
+ if(!G.campaignWon&&!G.campaignLost&&owned>=16&&capturedCaps>=3){G.campaignWon=true;running=false;save();showEvent("战役胜利","我国已控制大陆关键地区与三座敌国首都。你完成了「大陆统一」战役！你仍可继续游戏，打造新的秩序。","继续统治");$("#eventok").onclick=()=>{$("#event").style.display="none";running=true;};log("战役胜利：大陆统一目标达成。");}
+ if(!G.campaignWon&&!G.campaignLost&&owned===0&&G.units.every(u=>regions[u.region]?.owner!==G.country)){G.campaignLost=true;running=false;showEvent("战役失败","本土沦陷且已无可用部队。可以继续查看战局，或从主菜单重新开始。","明白");}
+ if(G.day%5===0)save();stats();draw();renderSide()}
+function loop(t){if(t-last>1000){last=t;tick()}requestAnimationFrame(loop)}
+initStart();if(load())$("#continue").style.display="block";requestAnimationFrame(loop);
+window.addEventListener("resize",draw);
+})();
+</script></body></html>
