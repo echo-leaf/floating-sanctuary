@@ -134,7 +134,7 @@ function computer(c=turn){
  setTimeout(()=>{if(token!==aiToken||ended||aiStopped)return;const ms=allMoves(c);if(!ms.length){finish(c==='b'?'红方胜利！':'黑方胜利！','当前 AI 无合法走法。');return}
  const level=Number($(c==='r'?'redLevel':'blackLevel').value),depth=[0,1,2,3,4,5][level];configureAI(level);
  ms.sort((a,d)=>moveOrder(d)-moveOrder(a));const candidates=ms.slice(0,[0,8,12,18,24,30][level]);let best=-Infinity,choices=[];
- for(const m of candidates){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;const v=-search(c==='r'?'b':'r',depth-1,-Infinity,Infinity,1);b[m.y][m.x]=p;b[m.X===-1?m.y:m.Y][m.X]=q;if(v>best){best=v;choices=[m]}else if(v===best)choices.push(m);if(aiNodes>aiNodeLimit)break}
+ for(const m of candidates){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;const v=-search(c==='r'?'b':'r',depth-1,-Infinity,Infinity,1);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best){best=v;choices=[m]}else if(v===best)choices.push(m);if(aiNodes>aiNodeLimit)break}
  const chosen=choices[0]||candidates[0];busy=false;move(chosen);render();if(mode==='ai'&&!ended&&!aiStopped)setTimeout(()=>{if(mode==='ai'&&!aiStopped)computer(turn)},260);
  },100);
 }
