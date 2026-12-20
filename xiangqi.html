@@ -102,7 +102,7 @@ function evaluate(c){
   if(p.t==='K'){const home=p.c==='r'?y>=8:y<=1;v+=home?18:-18}
   score+=p.c===c?v:-v;
  }
- for(const side of ['r','b']){const k=king(side);if(k){const exposed=inCheck(side);if(exposed)score+=(side===c?-85:85)}}
+ if(inCheck(c))score-=95;
  return score;
 }
 function moveOrder(m){const v=get(m.X,m.Y),a=get(m.x,m.y),p=a;let s=v?values[v.t]*12-values[p.t]:0;if(v)s+=500;if(p&&p.t==='S')s+=8;if(p&&p.t==='H')s+=4;return s}
@@ -128,7 +128,7 @@ function search(c,depth,alpha,beta,ply=0){
  for(const m of ms){const p=get(m.x,m.y),q=get(m.X,m.Y);b[m.Y][m.X]=p;b[m.y][m.x]=null;const v=-search(c==='r'?'b':'r',depth-1,-beta,-alpha,ply+1);b[m.y][m.x]=p;b[m.Y][m.X]=q;if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta||aiNodes>aiNodeLimit)break}
  aiTT.set(key,{depth,score:best,flag:best<=originalAlpha?'upper':best>=beta?'lower':'exact'});if(aiTT.size>18000)aiTT.clear();return best;
 }
-function configureAI(level){aiNodes=0;aiTT.clear();aiNodeLimit=[0,700,1800,4000,8500,15000][level];aiBranchLimit=[0,6,8,10,12,14][level]}
+function configureAI(level){aiNodes=0;aiTT.clear();aiNodeLimit=[0,700,1600,3200,6000,9500][level];aiBranchLimit=[0,6,8,10,12,14][level]}
 function computer(c=turn){
  const token=++aiToken;if(ended||c!==turn||aiStopped)return;busy=true;$('undo').disabled=true;status((c==='r'?'红方':'黑方')+' AI 深度搜索中…');
  setTimeout(()=>{if(token!==aiToken||ended||aiStopped)return;const ms=allMoves(c);if(!ms.length){finish(c==='b'?'红方胜利！':'黑方胜利！','当前 AI 无合法走法。');return}
