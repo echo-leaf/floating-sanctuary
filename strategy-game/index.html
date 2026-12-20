@@ -62,6 +62,7 @@ function save(){if(!G)return;G.owners=regions.map(r=>r.owner);try{localStorage.s
 function load(){try{let x=JSON.parse(localStorage.getItem("fenghuo-global-10"));if(x&&nations.some(n=>n.id===x.country)){G=x;regions.forEach((r,i)=>r.owner=x.owners?.[i]||startOwners[i]);G.tech||=[];G.policy||={econ:0,cons:0,trade:1,dipl:1};G.eventFlags||={};G.decisions||=[];G.units||=[];return true}}catch(e){}return false}
 function toast(s){let t=$("#toast");t.textContent=s;t.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display="none",2300)}
 function log(s){G.log.unshift(s);G.log=G.log.slice(0,25)}
+function changeRel(id,delta){if(id===G.country)return;G.relations[id]=(G.relations[id]||0)+delta}
 function showModal(title,body,choices){let ov=$("#overlay");ov.style.display="flex";ov.innerHTML=`<div class="modal"><h2>${title}</h2><div>${body}</div>${choices.map((c,i)=>`<button class="eventchoice ${i===0?"primary":""}" data-choice="${i}">${c.label}<div class="small muted">${c.desc||""}</div></button>`).join("")}</div>`;ov.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{let i=+b.dataset.choice;choices[i].fn();ov.style.display="none";render();save()})}
 function start(id,tutorial=false){regions.forEach((r,i)=>r.owner=startOwners[i]);G=fresh(id);G.tutorial=tutorial;G.tutorialStep=0;selectedRegion=regions.find(r=>r.owner===id&&r.capital)?.id??0;selectedUnit=G.units[0]?.id;$("#overlay").style.display="none";save();if(tutorial)nextTutorial();render()}
 function startScreen(){let choices=nations.map(n=>`<div class="nation"><div><b>${n.name}</b><small>${n.desc} · 工业${n.industry} · 人力${n.manpower}K</small></div><button data-nation="${n.id}">选择</button></div>`).join("");$("#overlay").style.display="flex";$("#overlay").innerHTML=`<div class="modal"><div class="brand">⚑ FENGHUO · WORLD AT WAR</div><h1>烽火纪元：世界棋局</h1><p class="muted">全球历史大战略 · 1936年1月1日开局 · 科技、国策、外交、战争与动态历史</p><div class="card"><b>新手教学战役</b><p class="small muted">以英国为教学国家，带你学习科研、政策、生产、外交和军事行动。教学期间不会让AI突然宣战。</p><button class="primary" id="tutorial" style="width:100%">开始教学关卡</button></div><h3>选择历史国家（39个可玩国家）</h3><div class="nationgrid">${choices}</div><div class="actions" style="margin-top:8px"><button id="continue" class="good">继续上次存档</button><button id="wipe">清除存档</button></div><p class="small muted">历史地图为战略层级示意，不代表精确行政边界。不同国家的完整历史国策与地区细分将持续扩充。</p></div>`;$("#tutorial").onclick=()=>start("GBR",true);$("#continue").onclick=()=>{if(load()){$("#overlay").style.display="none";render()}else toast("没有可继续的存档")};$("#wipe").onclick=()=>{localStorage.removeItem("fenghuo-global-10");toast("存档已清除")};$("#overlay").querySelectorAll("[data-nation]").forEach(b=>b.onclick=()=>start(b.dataset.nation,false))}
@@ -99,22 +100,22 @@ const timeline=[
 ];
 const historical=[
 {key:"rhine",year:1936,month:3,day:7,title:"莱茵兰危机",desc:"德国军队进入莱茵兰非军事区。英国和法国必须决定如何回应。",opts:[
-{label:"强烈外交抗议",desc:"维护条约秩序，但避免立即战争。",fn:()=>{G.relations.GER-=12;G.stability=Math.max(0,G.stability-1);G.events.push("莱茵兰危机：采取外交抗议，德国仍巩固了既成事实。");}},
-{label:"组织联合军事施压",desc:"投入政治资源，可能迫使德国暂缓行动，也有升级风险。",fn:()=>{if(G.country==="FRA"||G.country==="GBR"){G.pp-=20;G.relations.GER-=20;G.events.push("莱茵兰危机：英法采取联合施压，德国面临外交孤立。");}else{G.relations.FRA+=3;G.events.push("莱茵兰危机：玩家支持英法外交行动。");}}},
-{label:"保持克制",desc:"短期稳定，但德国的战略地位增强。",fn:()=>{G.relations.GER+=5;G.events.push("莱茵兰危机：主要国家保持克制，德国完成重新军事化。");}}
+{label:"强烈外交抗议",desc:"维护条约秩序，但避免立即战争。",fn:()=>{changeRel("GER",-12);G.stability=Math.max(0,G.stability-1);G.events.push("莱茵兰危机：采取外交抗议，德国仍巩固了既成事实。");}},
+{label:"组织联合军事施压",desc:"投入政治资源，可能迫使德国暂缓行动，也有升级风险。",fn:()=>{if(G.country==="FRA"||G.country==="GBR"){G.pp-=20;changeRel("GER",-20);G.events.push("莱茵兰危机：英法采取联合施压，德国面临外交孤立。");}else{changeRel("FRA",3);G.events.push("莱茵兰危机：玩家支持英法外交行动。");}}},
+{label:"保持克制",desc:"短期稳定，但德国的战略地位增强。",fn:()=>{changeRel("GER",5);G.events.push("莱茵兰危机：主要国家保持克制，德国完成重新军事化。");}}
 ]},
 {key:"ethiopia",year:1936,month:5,day:9,title:"埃塞俄比亚被吞并",desc:"意大利宣布吞并埃塞俄比亚。国际联盟的制裁效果有限。",opts:[
-{label:"强化经济制裁",desc:"降低与意大利关系，增加国际压力。",fn:()=>{G.relations.ITA-=18;G.pp=Math.max(0,G.pp-8);G.events.push("埃塞俄比亚危机：玩家支持强化制裁。");}},
-{label:"维持贸易往来",desc:"保留经济利益，但损害国际信誉。",fn:()=>{G.relations.ITA+=8;G.stability=Math.max(0,G.stability-2);G.events.push("埃塞俄比亚危机：玩家选择维持对意贸易。");}}
+{label:"强化经济制裁",desc:"降低与意大利关系，增加国际压力。",fn:()=>{changeRel("ITA",-18);G.pp=Math.max(0,G.pp-8);G.events.push("埃塞俄比亚危机：玩家支持强化制裁。");}},
+{label:"维持贸易往来",desc:"保留经济利益，但损害国际信誉。",fn:()=>{changeRel("ITA",8);G.stability=Math.max(0,G.stability-2);G.events.push("埃塞俄比亚危机：玩家选择维持对意贸易。");}}
 ]},
 {key:"spain",year:1936,month:7,day:18,title:"西班牙内战",desc:"西班牙军方叛乱演变为内战。外国援助将影响战争进程。",opts:[
-{label:"支持共和国政府",desc:"投入装备与政治资源，改善与共和国阵营关系。",fn:()=>{G.equipment=Math.max(0,G.equipment-8);G.relations.ESP+=12;G.events.push("西班牙内战：玩家支持共和国一方。");}},
-{label:"支持民族主义叛军",desc:"投入装备，改善与德国、意大利的关系。",fn:()=>{G.equipment=Math.max(0,G.equipment-8);G.relations.GER+=6;G.relations.ITA+=6;G.events.push("西班牙内战：玩家支持民族主义叛军。");}},
+{label:"支持共和国政府",desc:"投入装备与政治资源，改善与共和国阵营关系。",fn:()=>{G.equipment=Math.max(0,G.equipment-8);changeRel("ESP",12);G.events.push("西班牙内战：玩家支持共和国一方。");}},
+{label:"支持民族主义叛军",desc:"投入装备，改善与德国、意大利的关系。",fn:()=>{G.equipment=Math.max(0,G.equipment-8);changeRel("GER",6);changeRel("ITA",6);G.events.push("西班牙内战：玩家支持民族主义叛军。");}},
 {label:"严格不干涉",desc:"避免卷入冲突，保持中立。",fn:()=>{G.stability=Math.min(100,G.stability+2);G.events.push("西班牙内战：玩家采取不干涉政策。");}}
 ]},
 {key:"axis",year:1936,month:11,day:25,title:"《反共产国际协定》",desc:"德国与日本签署《反共产国际协定》。意大利次年加入。",opts:[
-{label:"公开谴责协定",desc:"降低与德日关系，靠近其反对者。",fn:()=>{G.relations.GER-=10;G.relations.JAP-=10;G.events.push("反共产国际协定：玩家公开谴责。");}},
-{label:"寻求战略合作",desc:"改善与德国、日本关系。",fn:()=>{G.relations.GER+=8;G.relations.JAP+=8;G.events.push("反共产国际协定：玩家寻求与签署国合作。");}},
+{label:"公开谴责协定",desc:"降低与德日关系，靠近其反对者。",fn:()=>{changeRel("GER",-10);changeRel("JAP",-10);G.events.push("反共产国际协定：玩家公开谴责。");}},
+{label:"寻求战略合作",desc:"改善与德国、日本关系。",fn:()=>{changeRel("GER",8);changeRel("JAP",8);G.events.push("反共产国际协定：玩家寻求与签署国合作。");}},
 {label:"保持中立",desc:"不改变外交立场。",fn:()=>G.events.push("反共产国际协定：玩家保持中立。")}
 ]}
 ];
