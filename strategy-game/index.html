@@ -121,12 +121,12 @@ const historical=[
 function eventCheck(){for(let ev of historical){if(G.eventFlags[ev.key])continue;if(G.year>ev.year||(G.year===ev.year&&(G.month>ev.month||(G.month===ev.month&&G.day>=ev.day)))){G.eventFlags[ev.key]=true;showModal(ev.title,`<p>${ev.desc}</p><p class="small muted">这是1936年史实事件。你的决策会改变本国外交与资源状态，但不会篡改事件原始史实。</p>`,ev.opts);return}}}
 function nextTutorial(){let steps=[
 ["教学 1/7：认识世界地图","地图上的圆点代表战略地区，颜色代表控制国家。点击地区可查看名称、地形、资源和归属。","先点击地图上的伦敦（英国首都）。",()=>{selectedRegion=6;tab="总览";render()}],
-["教学 2/7：研究科技","打开「科技树」，选择一项1936年可研究的科技。科技需要时间，前置科技必须先完成。","开始研究「工业生产线」。",()=>{tab="科技树";render()}],
-["教学 3/7：制定政策","政策会影响经济、人力和外交。战时经济收益高，但会降低稳定度。","打开「政策」页，选择一项经济政策。",()=>{tab="政策";render()}],
-["教学 4/7：启动国策","国策代表政府的长期计划，完成后会给予国家奖励。","打开「国策」并启动一个国策。",()=>{tab="国策";render()}],
-["教学 5/7：生产与建设","生产页可扩建工厂、贸易获取资源、修建要塞。装备不足时无法征募新部队。","打开「生产」页，查看工厂与装备。",()=>{tab="生产";render()}],
-["教学 6/7：军队操作","选择部队后点击相邻己方地区移动。只有宣战后才能攻击敌国地区。山地和要塞会提高防守方优势。","打开「军队」页，选中第1步兵师。",()=>{tab="军队";selectedUnit=G.units[0]?.id;render()}],
-["教学 7/7：历史与外交","历史事件会在真实日期附近触发。你可通过外交关系、政策和战争改变事件的分支结果。时间推进后，世界局势将持续变化。","教学完成！你已掌握基本操作。",()=>{G.tutorial=false;G.tutorialStep=7;G.pp+=25;log("完成新手教学，获得25政治点数。");toast("教学完成！奖励：25政治点数");save()}]
+["教学 2/7：研究科技","打开「科技树」，选择一项1936年可研究的科技。科技需要时间，前置科技必须先完成。","开始研究「工业生产线」。",()=>{if(G.pp>=8)G.pp-=8;G.research="ind1";G.researchDays=0;tab="科技树";log("教学操作：开始研究工业生产线。");render()}],
+["教学 3/7：制定政策","政策会影响经济、人力和外交。战时经济收益高，但会降低稳定度。","打开「政策」页，选择一项经济政策。",()=>{if(G.pp>=15)G.pp-=15;G.policy.econ=1;tab="政策";log("教学操作：采用部分动员经济政策。");render()}],
+["教学 4/7：启动国策","国策代表政府的长期计划，完成后会给予国家奖励。","打开「国策」并启动一个国策。",()=>{if(G.pp>=25)G.pp-=25;G.focus=0;G.focusDays=0;tab="国策";log("教学操作：启动国家复兴计划。");render()}],
+["教学 5/7：生产与建设","生产页可扩建工厂、贸易获取资源、修建要塞。装备不足时无法征募新部队。","打开「生产」页，查看工厂与装备。",()=>{if(G.pp>=50){G.pp-=50;G.factories++;G.industry++}tab="生产";log("教学操作：扩建一座军工厂。");render()}],
+["教学 6/7：军队操作","选择部队后点击相邻己方地区移动。只有宣战后才能攻击敌国地区。山地和要塞会提高防守方优势。","打开「军队」页，选中第1步兵师。",()=>{tab="军队";selectedUnit=G.units[0]?.id;log("教学操作：选中第1步兵师。");render()}],
+["教学 7/7：历史与外交","历史事件会在真实日期附近触发。你可通过外交关系、政策和战争改变事件的分支结果。时间推进后，世界局势将持续变化。","教学完成！你已掌握基本操作。",()=>{G.tutorial=false;G.tutorialStep=7;G.pp+=25;tab="历史事件";log("完成新手教学，获得25政治点数。");toast("教学完成！奖励：25政治点数");save();render()}]
 ];let i=G.tutorialStep;if(i>=steps.length)return;let s=steps[i];showModal(s[0],`<p>${s[1]}</p><div class="card"><b>当前任务</b><p>${s[2]}</p></div>`,[{label:"我知道了，前往对应界面",fn:()=>{s[3]();G.tutorialStep++;nextTutorial()}},{label:"稍后再学",fn:()=>{}}])}
 function bindActions(){
 $("#save")?.addEventListener("click",()=>{save();toast("存档成功")});$("#menu")?.addEventListener("click",()=>{save();startScreen()});
