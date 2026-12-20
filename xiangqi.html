@@ -175,18 +175,18 @@ function updateAnalysis(){const c=$('chart');if(!c)return;const g=c.getContext('
 function setMode(m){aiToken++;aiStopped=true;mode=m;busy=false;$('puzzleHub').classList.toggle('show',m==='puzzle');['humanMode','aivai','endgame','darkMode'].forEach(id=>$(id).classList.remove('active'));$(m==='human'?'humanMode':m==='ai'?'aivai':m==='puzzle'?'endgame':'darkMode').classList.add('active');$('hint').textContent=m==='human'?'选择红棋，再点绿色位置落子':m==='ai'?'红黑 AI 分别按各自等级对弈':m==='puzzle'?'定式专题闯关 · 你执红方':'翻棋暗棋 · 翻开第一枚棋子决定你执哪方';if(m==='human'){fresh();status('人机对弈 · 红方先行');}else if(m==='ai'){status('AI 对战准备中');startAI()}else if(m==='puzzle')loadEndgame();else startDark();render()}
 function startAI(){aiStopped=false;mode='ai';if(turn!=='r'&&turn!=='b')turn='r';const token=++aiToken;setTimeout(()=>{if(token===aiToken&&mode==='ai'&&!aiStopped)computer(turn)},180)}
 const puzzleBank=[
-{name:'单车制胜',source:'基础残局',fen:'4k4/9/9/9/9/9/9/9/3R5/4K4 w - - 0 1',goal:'车帅配合，逼迫黑将'},
-{name:'双车绝杀',source:'基础残局',fen:'4k4/9/9/9/9/9/9/9/2R3R2/4K4 w - - 0 1',goal:'双车联手压制黑将'},
-{name:'马炮争先',source:'战术残局',fen:'4k4/9/9/9/9/4H4/9/3C5/9/4K4 w - - 0 1',goal:'马炮配合，寻找杀势'},
-{name:'车马追将',source:'战术残局',fen:'4k4/9/9/9/9/4H4/9/3R5/9/4K4 w - - 0 1',goal:'车马协同围困将帅'},
-{name:'兵临城下',source:'兵残局',fen:'4k4/9/9/9/4S4/9/9/9/4R4/4K4 w - - 0 1',goal:'利用过河兵创造攻势'},
-{name:'双炮连环',source:'炮残局',fen:'4k4/9/9/9/9/9/2C6/6C2/9/4K4 w - - 0 1',goal:'双炮控制线路，攻入九宫'},
-{name:'车炮破防',source:'综合残局',fen:'4k4/9/9/9/9/9/5C3/2R6/9/4K4 w - - 0 1',goal:'车炮配合，寻找将军机会'},
-{name:'车马兵终局',source:'进阶残局',fen:'4k4/9/9/9/3S5/4H4/9/3R5/9/4K4 w - - 0 1',goal:'多子协同，完成将杀'}
+{name:'单车制胜',source:'基础残局',fen:'4k4/9/9/9/9/9/9/9/3R5/3K5 w - - 0 1',goal:'车帅配合，逼迫黑将'},
+{name:'双车绝杀',source:'基础残局',fen:'4k4/9/9/9/9/9/9/9/2R3R2/3K5 w - - 0 1',goal:'双车联手压制黑将'},
+{name:'马炮争先',source:'战术残局',fen:'4k4/9/9/9/9/4H4/9/3C5/9/3K5 w - - 0 1',goal:'马炮配合，寻找杀势'},
+{name:'车马追将',source:'战术残局',fen:'4k4/9/9/9/9/4H4/9/3R5/9/3K5 w - - 0 1',goal:'车马协同围困将帅'},
+{name:'兵临城下',source:'兵残局',fen:'4k4/9/9/9/4S4/9/9/9/4R4/3K5 w - - 0 1',goal:'利用过河兵创造攻势'},
+{name:'双炮连环',source:'炮残局',fen:'4k4/9/9/9/9/9/2C6/6C2/9/3K5 w - - 0 1',goal:'双炮控制线路，攻入九宫'},
+{name:'车炮破防',source:'综合残局',fen:'4k4/9/9/9/9/9/5C3/2R6/9/3K5 w - - 0 1',goal:'车炮配合，寻找将军机会'},
+{name:'车马兵终局',source:'进阶残局',fen:'4k4/9/9/9/3S5/4H4/9/3R5/9/3K5 w - - 0 1',goal:'多子协同，完成将杀'}
 ];
 let puzzleIndex=0,puzzleCleared=new Set(),puzzleMoveIndex=0;
 function updatePuzzleHub(){const grid=$('puzzleGrid');if(!grid)return;$('puzzleProgress').textContent='已通关 '+puzzleCleared.size+' / '+puzzleBank.length;grid.innerHTML='';puzzleBank.forEach((p,i)=>{const btn=document.createElement('button');btn.className='puzzle-card'+(i===puzzleIndex?' active':'')+(puzzleCleared.has(i)?' done':'');btn.innerHTML='<b>'+(puzzleCleared.has(i)?'✓ ':'')+'第 '+(i+1)+' 关 · '+p.name+'</b><small>'+p.source+' · '+p.goal+'</small>';btn.onclick=()=>{puzzleIndex=i;resetPuzzle()};grid.appendChild(btn)});}
-function resetPuzzle(){const p=puzzleBank[puzzleIndex];aiToken++;aiStopped=true;b=parsePuzzleFen(p.fen);setLossBaseline(b);turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];puzzleMoveIndex=0;$('overlay').style.display='none';$('playAgain').textContent='再来一局';recordAnalysis();render();updatePuzzleHub();status('残局挑战 · 第 '+(puzzleIndex+1)+' / '+puzzleBank.length+' 关');$('hint').textContent='「'+p.name+'」：'+p.goal+'。自由走棋，电脑会应招，将死黑方即可通关。';}
+function resetPuzzle(){const p=puzzleBank[puzzleIndex];aiToken++;aiStopped=false;b=parsePuzzleFen(p.fen);setLossBaseline(b);turn='r';selected=null;options=[];history=[];ended=false;busy=false;lastMove=null;flipped=false;analysisHistory=[];puzzleMoveIndex=0;$('overlay').style.display='none';$('playAgain').textContent='再来一局';recordAnalysis();render();updatePuzzleHub();status('残局挑战 · 第 '+(puzzleIndex+1)+' / '+puzzleBank.length+' 关');$('hint').textContent='「'+p.name+'」：'+p.goal+'。自由走棋，电脑会应招，将死黑方即可通关。';}
 function loadEndgame(index){if(Number.isInteger(index))puzzleIndex=Math.max(0,Math.min(puzzleBank.length-1,index));resetPuzzle();}
 function puzzleComplete(){puzzleCleared.add(puzzleIndex);updatePuzzleHub();finish('红方胜利！','残局挑战完成。');}
 function playPuzzleReply(){if(mode==='puzzle'&&!ended&&turn==='b')computer('b');}
