@@ -82,9 +82,10 @@ new RGBELoader().setDataType(THREE.HalfFloatType).load(
   error=>console.warn('Poly Haven HDRI unavailable; using built-in lighting.',error)
 );
 const camera=new THREE.PerspectiveCamera(mobile?40:41,innerWidth/innerHeight,.1,240);
-camera.position.set(12.2,8.8,16.1);
-const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
-const renderScale=mobile?Math.min(devicePixelRatio,.92):Math.min(devicePixelRatio,1.5);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);
+camera.position.set(11.3,8.2,14.9);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance',precision:'highp'});
+// Previous DPR cap below 1 made the phone render visibly soft. Keep mobile cost bounded but render above CSS resolution.
+const renderScale=mobile?Math.min(devicePixelRatio,1.35):Math.min(devicePixelRatio,1.75);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#world').appendChild(renderer.domElement);
@@ -105,7 +106,7 @@ const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMater
 const stone=mat(0x77858a,.94),darkStone=mat(0x4b5b63,.96),moss=mat(0x6f866d,.98),wood=mat(0x60483c,.78),red=mat(0x843e3c,.52),gold=mat(0xcaa46b,.3,.55),paper=mat(0xf1d8a9,.62,0,{emissive:0x9b632e,emissiveIntensity:.12});
 
 function makeSurfaceTexture(kind){
-  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const c=document.createElement('canvas');c.width=1024;c.height=1024;
   const q=c.getContext('2d');q.fillStyle=kind==='wood'?'#827064':'#858b8b';q.fillRect(0,0,512,512);
   for(let i=0;i<12500;i++){
     const x=Math.random()*512,y=Math.random()*512,v=Math.floor(90+Math.random()*115),a=.035+Math.random()*.16;
@@ -114,15 +115,15 @@ function makeSurfaceTexture(kind){
     else{q.beginPath();q.arc(x,y,Math.random()*2.4,0,Math.PI*2);q.fill()}
   }
   if(kind==='wood')for(let i=0;i<38;i++){const y=Math.random()*512;q.strokeStyle='rgba(43,29,23,.12)';q.lineWidth=.5+Math.random()*1.5;q.beginPath();q.moveTo(0,y);q.bezierCurveTo(150,y-8,340,y+8,512,y+Math.sin(i)*5);q.stroke()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='wood'?1.2:2.4,kind==='wood'?1:2.4);t.colorSpace=THREE.SRGBColorSpace;return t;
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='wood'?1.2:2.4,kind==='wood'?1:2.4);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
 }
 const rockTexture=makeSurfaceTexture('rock'),woodTexture=makeSurfaceTexture('wood');
 function makeCliffTexture(){
-  const c=document.createElement('canvas');c.width=512;c.height=512;const q=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=1024;c.height=1024;const q=c.getContext('2d');
   q.fillStyle='#a0a7a5';q.fillRect(0,0,512,512);
   for(let i=0;i<26;i++){const y=i*20-8,amp=2+(i%5)*1.2;q.beginPath();q.moveTo(0,y);for(let x=0;x<=512;x+=16)q.lineTo(x,y+Math.sin(x*.035+i*1.7)*amp+Math.sin(x*.11+i)*.8);q.strokeStyle=i%4===0?'rgba(226,224,211,.24)':'rgba(40,51,57,.13)';q.lineWidth=i%4===0?2.2:1.2;q.stroke();}
   for(let i=0;i<1600;i++){const x=(i*73)%512,y=(i*151)%512,a=.025+(i%5)*.008;q.fillStyle='rgba(36,47,52,'+a+')';q.fillRect(x,y,1+(i%3),1)}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,1.15);t.colorSpace=THREE.SRGBColorSpace;return t;
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,1.15);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
 }
 const cliffTexture=makeCliffTexture();
 stone.map=rockTexture;darkStone.map=rockTexture;moss.map=rockTexture;wood.map=woodTexture;
@@ -229,7 +230,7 @@ const fallbackGreenTree=makeTree(-2.05,2.3,.84,false);
 
 // Shrine pavilion with layered curved eaves and visible timber structure.
 function beam(parent,w,h,d,material,x,y,z,rot=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-const shrine=new THREE.Group();shrine.position.set(0,.42,-1.55);world.add(shrine);
+const shrine=new THREE.Group();shrine.position.set(0,height(0,-1.55)+.025,-1.55);world.add(shrine);
 beam(shrine,2.65,.18,2.05,stone,0,.05,0);
 for(const x of[-.94,.94])for(const z of[-.68,.68]){const col=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,1.45,10),red);col.position.set(x,.83,z);col.castShadow=true;shrine.add(col);beam(shrine,.17,.1,.17,gold,x,.22,z)}
 beam(shrine,2.05,.14,1.5,wood,0,1.48,0);beam(shrine,1.8,.12,1.3,wood,0,1.58,0);
@@ -254,7 +255,7 @@ ridgeCaps.rotation.z=Math.PI/2;ridgeCaps.position.set(0,2.17,0);ridgeCaps.castSh
 
 
 // Torii gate and winding stepping stones.
-const gate=new THREE.Group();gate.scale.setScalar(.58);gate.position.set(-2.72,.36,1.28);gate.rotation.y=-.22;world.add(gate);
+const gate=new THREE.Group();gate.scale.setScalar(.58);gate.position.set(-2.72,height(-2.72,1.28)+.025,1.28);gate.rotation.y=-.22;world.add(gate);
 const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=128;
 const contactCtx=contactCanvas.getContext('2d'),contactGrad=contactCtx.createRadialGradient(64,64,5,64,64,62);
 contactGrad.addColorStop(0,'rgba(28,35,37,.34)');contactGrad.addColorStop(.55,'rgba(28,35,37,.16)');contactGrad.addColorStop(1,'rgba(28,35,37,0)');contactCtx.fillStyle=contactGrad;contactCtx.fillRect(0,0,128,128);
@@ -332,10 +333,10 @@ function loadSceneAsset(path,onReady,onError){
   gltfLoader.load(assetRoot+path,gltf=>{try{onReady(gltf.scene)}catch(error){console.warn('Scene asset setup failed:',path,error);onError?.(error)}},
     undefined,error=>{console.warn('Scene asset unavailable; keeping fallback:',path,error);onError?.(error)});
 }
-function fittedAsset(source,width){
+function fittedAsset(source,targetHeight){
   source.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=width/Math.max(size.x,size.z,.001),holder=new THREE.Group(),model=source.clone(true);
+  const scale=targetHeight/Math.max(size.y,.001),holder=new THREE.Group(),model=source.clone(true);
   model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   model.traverse(node=>{if(node.isMesh){node.castShadow=!mobile;node.receiveShadow=true}});
   holder.add(model);return holder;
@@ -391,10 +392,10 @@ for(const path of requiredTreePaths){
   },()=>{treeAssetFailed=true;console.warn('Tree set incomplete; procedural trees remain visible.')});
 }
 loadSceneAsset('structures/bld_pagoda_red.glb',source=>{
-  const model=fittedAsset(source,2.55);model.position.set(.18,.42,-1.62);world.add(model);shrine.visible=false;
+  const model=fittedAsset(source,3.35);model.position.set(.18,height(.18,-1.62)+.025,-1.62);world.add(model);shrine.visible=false;
 });
 loadSceneAsset('structures/bld_torii_red.glb',source=>{
-  const model=fittedAsset(source,1.68);model.position.set(-2.72,.36,1.28);model.rotation.y=-.22;world.add(model);gate.visible=false;
+  const model=fittedAsset(source,1.82);model.position.set(-2.72,height(-2.72,1.28)+.025,1.28);model.rotation.y=-.22;world.add(model);gate.visible=false;
 });
 // Keep the cliff as one continuous sculpted surface. Detached rock meshes created
 // a blotchy, patchwork silhouette on narrow mobile screens.
@@ -449,7 +450,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.cli
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9){down=null;return}down=null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(targets);if(!hit.length)return;const l=hit[0].object.userData.lantern||lanterns.find(v=>v.glass===hit[0].object);if(!l||l.lit)return;l.lit=true;lit++;l.light.intensity=13;l.glass.material=mat(0xffd69a,.25,0,{emissive:0xffa64d,emissiveIntensity:1.6,transparent:true,opacity:.95});$('#count').textContent=lit;$('#progress').style.width=(lit/5*100)+'%';$('#toast').textContent=lit===5?'五盏心愿灯全部点亮，愿光一直陪伴你。':'一盏星灯，照亮一份心愿';$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2100);if(audio)chime()});
 function chime(){if(!audio)return;const ctx=audio,now=ctx.currentTime;[880,1320].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(i?.025:.055,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+1.5+i*.3);o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+1.8)})}
 $('#sound').onclick=()=>{if(!audio){audio=new AudioContext();$('#sound').textContent='♫';const master=audio.createGain();master.gain.value=.045;master.connect(audio.destination);const notes=[392,523.25,659.25,587.33,440,523.25,783.99,659.25];let step=0;const play=()=>{if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=notes[step++%notes.length];g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.18,audio.currentTime+.12);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+2.2);o.connect(g).connect(master);o.start();o.stop(audio.currentTime+2.3)};play();audio._timer=setInterval(play,1650)}else if(audio.state==='running'){audio.suspend();$('#sound').textContent='♪'}else{audio.resume();$('#sound').textContent='♫'}};
-$('#reset').onclick=()=>{camera.position.set(12.2,8.8,16.1);controls.target.set(0,-.45,0);controls.update()};
+$('#reset').onclick=()=>{camera.position.set(11.3,8.2,14.9);controls.target.set(0,-.55,0);controls.update()};
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#toast').textContent='当前浏览器不支持全屏';$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),1800)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)controls.autoRotate=false;else controls.autoRotate=spin});
 setLoad(78,'光影与细节即将就绪…');await new Promise(r=>requestAnimationFrame(r));
@@ -457,7 +458,7 @@ const clock=new THREE.Clock();let first=true;
 let perfFrames=0,perfLast=performance.now();renderer.info.autoReset=false;$('#perf').addEventListener('click',()=>$('#perfPanel').classList.toggle('show'));
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();grassWind.value=t;controls.autoRotate=spin;controls.update();world.position.y=Math.sin(t*.42)*.075;satellites.forEach(v=>{v.group.position.y=v.baseY+Math.sin(t*.55+v.phase)*.055});waterMat.uniforms.time.value=t;clouds.rotation.y=t*.003;lanterns.forEach(l=>{if(!l.lit)l.light.intensity=.18+.12*Math.sin(t*2+l.phase)});const mp=mistGeo.attributes.position.array;for(let i=0;i<mistN;i++){mp[i*3+1]-=.012;if(mp[i*3+1]<-5)mp[i*3+1]=-.2}mistGeo.attributes.position.needsUpdate=true;const pp=petalGeo.attributes.position.array;for(let i=0;i<petalsN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.002;if(pp[i*3+1]<-3){pp[i*3+1]=6;pp[i*3]=(rng()-.5)*11}}petalGeo.attributes.position.needsUpdate=true;renderer.info.reset();if(composer)composer.render();else renderer.render(scene,camera);perfFrames++;const perfNow=performance.now();if(perfNow-perfLast>=500){const elapsed=perfNow-perfLast;$('#perfFps').textContent=Math.round(perfFrames*1000/elapsed);$('#perfMs').textContent=(elapsed/perfFrames).toFixed(1);$('#perfCalls').textContent=renderer.info.render.calls;$('#perfTris').textContent=renderer.info.render.triangles.toLocaleString();$('#perfGeo').textContent=renderer.info.memory.geometries;$('#perfTex').textContent=renderer.info.memory.textures;perfFrames=0;perfLast=perfNow}if(first){first=false;window.__isleBooted=true;$('#bootError')?.classList.remove('show');setLoad(100,'世界已苏醒');setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading')?.remove(),850)},220)}}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(mobile?Math.min(devicePixelRatio,.92):Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(mobile?Math.min(devicePixelRatio,1.35):Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
 </html>
