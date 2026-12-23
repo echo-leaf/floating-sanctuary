@@ -117,6 +117,14 @@ function makeSurfaceTexture(kind){
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(kind==='wood'?1.2:2.4,kind==='wood'?1:2.4);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 const rockTexture=makeSurfaceTexture('rock'),woodTexture=makeSurfaceTexture('wood');
+function makeCliffTexture(){
+  const c=document.createElement('canvas');c.width=512;c.height=512;const q=c.getContext('2d');
+  q.fillStyle='#a0a7a5';q.fillRect(0,0,512,512);
+  for(let i=0;i<26;i++){const y=i*20-8,amp=2+(i%5)*1.2;q.beginPath();q.moveTo(0,y);for(let x=0;x<=512;x+=16)q.lineTo(x,y+Math.sin(x*.035+i*1.7)*amp+Math.sin(x*.11+i)*.8);q.strokeStyle=i%4===0?'rgba(226,224,211,.24)':'rgba(40,51,57,.13)';q.lineWidth=i%4===0?2.2:1.2;q.stroke();}
+  for(let i=0;i<1600;i++){const x=(i*73)%512,y=(i*151)%512,a=.025+(i%5)*.008;q.fillStyle='rgba(36,47,52,'+a+')';q.fillRect(x,y,1+(i%3),1)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2.2,1.15);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const cliffTexture=makeCliffTexture();
 stone.map=rockTexture;darkStone.map=rockTexture;moss.map=rockTexture;wood.map=woodTexture;
 stone.needsUpdate=darkStone.needsUpdate=moss.needsUpdate=wood.needsUpdate=true;
 
@@ -140,7 +148,7 @@ const land=new THREE.Mesh(landGeo,landMat);land.receiveShadow=true;land.castShad
 const cliffPos=[],cliffCol=[],cliffUv=[],cliffIdx=[],levels=54,around=220;
 for(let j=0;j<=levels;j++){const v=j/levels;for(let i=0;i<=around;i++){const a=i/around*Math.PI*2;const n=fbm(Math.cos(a)*3.1+v*2.7,Math.sin(a)*3.1-v*3.2);const ridge=Math.sin(a*5+v*3)*.045+Math.sin(a*11-v*8)*.018+Math.sin(a*19+v*13)*.008;const radius=j===0?4.7:(4.35-2.15*v)*(1+ridge+n*.018)+.12*Math.sin(v*Math.PI);const x=Math.cos(a)*radius,z=Math.sin(a)*radius;const y=j===0?height(x,z):.06-v*5.25+Math.sin(a*4+v*5)*.08;cliffPos.push(x,y,z);const band=.5+.5*Math.sin(v*24+Math.sin(a*3)*.55);const strata=Math.pow(.5+.5*Math.sin(v*34+Math.sin(a*4)*.55),7);const c=new THREE.Color().setRGB(.235+n*.018+strata*.035,.275+n*.02+strata*.04,.315+n*.022+strata*.045);cliffCol.push(c.r,c.g,c.b);cliffUv.push(i/around,v)}}
 for(let j=0;j<levels;j++)for(let i=0;i<around;i++){const a=j*(around+1)+i,b=a+1,c=a+around+1,d=c+1;cliffIdx.push(a,b,c,b,d,c)}
-const cliffGeo=new THREE.BufferGeometry();cliffGeo.setAttribute('position',new THREE.Float32BufferAttribute(cliffPos,3));cliffGeo.setAttribute('color',new THREE.Float32BufferAttribute(cliffCol,3));cliffGeo.setAttribute('uv',new THREE.Float32BufferAttribute(cliffUv,2));cliffGeo.setIndex(cliffIdx);cliffGeo.computeVertexNormals();const cliffMat=mat(0xffffff,.95);cliffMat.vertexColors=true;cliffMat.side=THREE.DoubleSide;const cliff=new THREE.Mesh(cliffGeo,cliffMat);cliff.castShadow=true;cliff.receiveShadow=true;world.add(cliff);
+const cliffGeo=new THREE.BufferGeometry();cliffGeo.setAttribute('position',new THREE.Float32BufferAttribute(cliffPos,3));cliffGeo.setAttribute('color',new THREE.Float32BufferAttribute(cliffCol,3));cliffGeo.setAttribute('uv',new THREE.Float32BufferAttribute(cliffUv,2));cliffGeo.setIndex(cliffIdx);cliffGeo.computeVertexNormals();const cliffMat=mat(0xffffff,.96);cliffMat.map=cliffTexture;cliffMat.vertexColors=true;cliffMat.side=THREE.DoubleSide;const cliff=new THREE.Mesh(cliffGeo,cliffMat);cliff.castShadow=true;cliff.receiveShadow=true;world.add(cliff);
 // Hand-built rock shelves remain as an offline fallback until CC0/attributed GLBs arrive.
 const fallbackRockShelves=[];
 for(let band=0;band<4;band++){const group=new THREE.Group();const count=36-band*4;for(let i=0;i<count;i++){const a=i/count*Math.PI*2+(band%2)*.08;const y=-.85-band*1.04+(rng()-.5)*.34;const radius=3.55-band*.46+(rng()-.5)*.35;const geo=new THREE.DodecahedronGeometry(.45+rng()*.42,1);const m=new THREE.Mesh(geo,band%2?darkStone:stone);m.position.set(Math.cos(a)*radius,y,Math.sin(a)*radius);m.scale.set(.75+rng()*.75,.35+rng()*.48,.7+rng()*.7);m.rotation.set(rng(),rng()*6,rng());m.castShadow=true;m.receiveShadow=true;group.add(m)}world.add(group);fallbackRockShelves.push(group)}
@@ -193,6 +201,7 @@ function makeSatellite(x,y,z,scale,seed){
 }
 makeSatellite(-8.2,-2.5,-7.2,.32,.7);
 makeSatellite(8.1,-2.8,-7.8,.29,1.9);
+if(mobile)satellites.forEach(v=>{v.group.visible=false});
 
 // Trees: branching tapered limbs and separated petal-shaped foliage rather than round clumps.
 const petalShape=new THREE.Shape();petalShape.moveTo(0,0);petalShape.bezierCurveTo(-.09,.02,-.14,.17,0,.27);petalShape.bezierCurveTo(.14,.17,.09,.02,0,0);const leafGeo=new THREE.ShapeGeometry(petalShape,7);leafGeo.rotateX(-Math.PI/2);
@@ -246,6 +255,12 @@ ridgeCaps.rotation.z=Math.PI/2;ridgeCaps.position.set(0,2.17,0);ridgeCaps.castSh
 
 // Torii gate and winding stepping stones.
 const gate=new THREE.Group();gate.scale.setScalar(.58);gate.position.set(-2.72,.36,1.28);gate.rotation.y=-.22;world.add(gate);
+const contactCanvas=document.createElement('canvas');contactCanvas.width=contactCanvas.height=128;
+const contactCtx=contactCanvas.getContext('2d'),contactGrad=contactCtx.createRadialGradient(64,64,5,64,64,62);
+contactGrad.addColorStop(0,'rgba(28,35,37,.34)');contactGrad.addColorStop(.55,'rgba(28,35,37,.16)');contactGrad.addColorStop(1,'rgba(28,35,37,0)');contactCtx.fillStyle=contactGrad;contactCtx.fillRect(0,0,128,128);
+const contactTex=new THREE.CanvasTexture(contactCanvas);
+function contactShadow(x,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:contactTex,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.set(x,height(x,z)+.028,z);m.renderOrder=1;world.add(m)}
+contactShadow(.18,-1.62,3.8,3.0);contactShadow(-2.72,1.28,2.55,1.55);
 for(const x of[-.95,.95]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.095,.14,2.05,12),red);p.position.set(x,1.02,0);p.castShadow=true;gate.add(p);beam(gate,.24,.1,.24,gold,x,.12,0)}
 beam(gate,2.75,.17,.25,red,0,2.12,0);beam(gate,3.08,.13,.34,wood,0,2.28,0);beam(gate,2.18,.12,.2,red,0,1.83,0);
 for(let i=0;i<13;i++){const z=2.7+i*.17,x=Math.sin(i*.72)*.22;const p=new THREE.Mesh(new THREE.CylinderGeometry(.17+rng()*.07,.2,.09,7),mat(0x8a8981,.92));p.position.set(x,height(x,z)+.065,z);p.rotation.y=rng()*Math.PI;world.add(p)}
