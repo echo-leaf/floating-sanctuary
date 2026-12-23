@@ -12,7 +12,8 @@
 #loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#35495b,#111b29 68%,#0b121d);transition:opacity .8s}.loadbox{text-align:center;width:min(76vw,300px)}.loadmark{font-size:34px;color:#e9c58e;margin-bottom:16px;text-shadow:0 0 30px #e9c58e66}.loadtitle{font-family:Georgia,serif;font-size:19px;letter-spacing:.22em}.loadsub{margin-top:8px;font-size:9px;letter-spacing:.28em;color:#c7bba9}.loadtrack{height:2px;background:#fff2;margin:26px 0 10px}.loadtrack i{display:block;width:0;height:100%;background:#e9c58e;transition:width .3s}.loadstate{font-size:10px;color:#c9bdac;letter-spacing:.1em}
 @media(max-width:560px){.top{top:max(14px,env(safe-area-inset-top));left:14px;right:14px}.brand{gap:8px}.sigil{width:34px;height:34px;font-size:16px}.brand h1{font-size:16px;letter-spacing:.22em}.brand small{font-size:7px}.actions{gap:5px}.actions button{height:36px;min-width:36px;padding:0 9px;font-size:10px}.bottom{left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom))}.objective{min-width:140px;padding:10px 13px}.counter strong{font-size:25px}.help{font-size:9px}.eyebrow{font-size:8px}}
 @media(hover:none){.help .desktop{display:none}}
-#perfPanel{position:fixed;z-index:7;top:max(72px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));width:min(270px,calc(100vw - 28px));padding:12px 14px;display:none;pointer-events:none;background:rgba(12,22,34,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}#perfPanel.show{display:block}.perfHead{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;color:#f0d7ae;margin-bottom:10px}.perfHead span{font-size:8px;color:#9bb6ad;border:1px solid #9bb6ad55;border-radius:5px;padding:3px 5px}.perfGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}.perfGrid>div{display:flex;flex-direction:column;gap:2px}.perfGrid b{font:20px Georgia,serif;color:#fff0d5;font-weight:400}.perfGrid small{font-size:9px;color:#c1b8a9}.perfNote{font-size:8px;line-height:1.5;color:#a9a99f;margin-top:10px}.asset-credit{position:fixed;z-index:3;left:50%;bottom:4px;transform:translateX(-50%);max-width:94vw;text-align:center;font-size:7px;line-height:1.25;letter-spacing:.02em;color:#e7dfd0a8;white-space:nowrap;pointer-events:auto;text-shadow:0 1px 5px #000}</style>
+#perfPanel{position:fixed;z-index:7;top:max(72px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));width:min(270px,calc(100vw - 28px));padding:12px 14px;display:none;pointer-events:none;background:rgba(12,22,34,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}#perfPanel.show{display:block}.perfHead{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;color:#f0d7ae;margin-bottom:10px}.perfHead span{font-size:8px;color:#9bb6ad;border:1px solid #9bb6ad55;border-radius:5px;padding:3px 5px}.perfGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}.perfGrid>div{display:flex;flex-direction:column;gap:2px}.perfGrid b{font:20px Georgia,serif;color:#fff0d5;font-weight:400}.perfGrid small{font-size:9px;color:#c1b8a9}.perfNote{font-size:8px;line-height:1.5;color:#a9a99f;margin-top:10px}.asset-credit{position:fixed;z-index:3;left:50%;bottom:4px;transform:translateX(-50%);max-width:94vw;text-align:center;font-size:7px;line-height:1.25;letter-spacing:.02em;color:#e7dfd0a8;white-space:nowrap;pointer-events:auto;text-shadow:0 1px 5px #000}
+#bootError{display:none;position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,340px);padding:22px 20px;border:1px solid #f1d3a955;border-radius:18px;background:rgba(13,24,36,.94);box-shadow:0 24px 70px #0008;text-align:center;backdrop-filter:blur(18px)}#bootError.show{display:block}#bootError b{display:block;color:#f1d4a7;font-size:15px;letter-spacing:.12em;margin-bottom:9px}#bootError p{margin:0 0 16px;color:#d5d8d4;font-size:12px;line-height:1.7}#bootRetry{border:1px solid #e9c58e88;background:linear-gradient(135deg,#9d7956,#634c3f);border-radius:999px;padding:10px 22px;color:#fff4e5;font-size:12px;letter-spacing:.08em}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -21,6 +22,31 @@
 <div class="ui bottom"><div class="glass objective"><div class="eyebrow">THE FIVE WISH LIGHTS</div><div class="counter"><strong id="count">0</strong><span>/ 5 已唤醒</span></div><div class="progress"><i id="progress"></i></div></div><div class="help">拖动 · 环视岛屿<br><span class="desktop">滚轮 · 缩放视野　</span>双指 · 缩放<br>触碰星灯 · 点亮心愿</div></div>
 <div class="asset-credit">模型署名：Poly by Google（Cherry tree、Maple tree、Pagoda）、sugamo（Torii）· CC BY 3.0；Quaternius（Rocks）· CC0；Khronos（Lantern）· CC0</div><div class="toast" id="toast">一盏星灯，照亮一份心愿</div><div id="perfPanel" class="glass" aria-live="polite"><div class="perfHead">实时性能监测 <span>WEBGL</span></div><div class="perfGrid"><div><b id="perfFps">--</b><small>FPS</small></div><div><b id="perfMs">--</b><small>帧耗时 ms</small></div><div><b id="perfCalls">--</b><small>Draw Calls</small></div><div><b id="perfTris">--</b><small>三角形</small></div><div><b id="perfGeo">--</b><small>几何体</small></div><div><b id="perfTex">--</b><small>纹理</small></div></div><div class="perfNote">统计为当前浏览器渲染数据；显存数值为资源数量，不是 MB。</div></div>
 <div id="loading"><div class="loadbox"><div class="loadmark">✧</div><div class="loadtitle">浮光之屿</div><div class="loadsub">A LITTLE WORLD BETWEEN CLOUDS</div><div class="loadtrack"><i id="loadbar"></i></div><div class="loadstate" id="loadstate">正在唤醒世界…</div></div></div>
+<div id="bootError" role="alert"><b>场景启动遇到问题</b><p id="bootErrorText">正在尝试恢复 3D 场景…</p><button id="bootRetry">重新加载场景</button></div>
+<script>
+(()=> {
+  window.__isleBooted=false;
+  const showBootError=(message)=>{
+    if(window.__isleBooted)return;
+    const box=document.getElementById('bootError');
+    const text=document.getElementById('bootErrorText');
+    const loading=document.getElementById('loading');
+    if(!box||!text)return;
+    text.textContent=message||'3D 场景暂时无法启动，可能是网络或图形驱动响应超时。';
+    box.classList.add('show');
+    if(loading)loading.style.display='none';
+  };
+  window.addEventListener('error',event=>{
+    if(!window.__isleBooted&&(event.message||event.target?.tagName==='SCRIPT'))
+      showBootError(event.message||'3D 模块加载失败，请检查网络后重试。');
+  },true);
+  window.addEventListener('unhandledrejection',event=>{
+    if(!window.__isleBooted)showBootError(event.reason?.message||'场景初始化失败，请重试。');
+  });
+  document.getElementById('bootRetry').addEventListener('click',()=>location.reload());
+  setTimeout(()=>showBootError('启动超过 10 秒。已阻止页面无限停留在加载界面，请检查网络后重试。'),10000);
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -40,7 +66,7 @@ setLoad(8,'正在准备光影与空间…');
 await new Promise(r=>requestAnimationFrame(r));
 
 const scene=new THREE.Scene();
-scene.fog=new THREE.FogExp2(0x91a9b8,.0105);
+scene.fog=new THREE.FogExp2(0xa9bdc3,.0092);
 // Poly Haven CC0 HDRI: real-world image-based lighting for softer reflections.
 const hdriUrl='https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/venice_sunset_1k.hdr';
 new RGBELoader().setDataType(THREE.HalfFloatType).load(
@@ -57,24 +83,25 @@ new RGBELoader().setDataType(THREE.HalfFloatType).load(
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,240);
 camera.position.set(11.8,8.1,14.8);
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
-const renderScale=mobile?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.75);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);
+const renderScale=mobile?Math.min(devicePixelRatio,.92):Math.min(devicePixelRatio,1.5);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#world').appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=8;controls.maxDistance=24;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.24;controls.target.set(0,-.45,0);controls.autoRotate=true;controls.autoRotateSpeed=.42;
 // Cinematic post-processing: restrained highlight bloom keeps lanterns luminous without washing out the scene.
-const composer=new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene,camera));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),mobile?.34:.48,.52,.86);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const composer=mobile?null:new EffectComposer(renderer);
+if(composer){
+  composer.addPass(new RenderPass(scene,camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.52,.86));
+  composer.addPass(new OutputPass());
+}
 
 const hemi=new THREE.HemisphereLight(0xd9e9f2,0x3b3434,1.35);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffd8ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(mobile?768:1536,mobile?768:1536);sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=10;sun.shadow.camera.bottom=-9;sun.shadow.camera.near=.5;sun.shadow.camera.far=40;sun.shadow.bias=-.00015;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffd8ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;sun.shadow.mapSize.set(mobile?512:1536,mobile?512:1536);sun.castShadow=!mobile;sun.shadow.camera.left=-9;sun.shadow.camera.right=9;sun.shadow.camera.top=10;sun.shadow.camera.bottom=-9;sun.shadow.camera.near=.5;sun.shadow.camera.far=40;sun.shadow.bias=-.00015;sun.shadow.normalBias=.025;sun.shadow.radius=3;scene.add(sun);
 const rim=new THREE.DirectionalLight(0x8db8dc,1.5);rim.position.set(7,7,-10);scene.add(rim);
 const world=new THREE.Group();scene.add(world);
 const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
-const stone=mat(0x555d64,.94),darkStone=mat(0x35414a,.96),moss=mat(0x536b58,.98),wood=mat(0x60483c,.78),red=mat(0x843e3c,.52),gold=mat(0xcaa46b,.3,.55),paper=mat(0xf1d8a9,.62,0,{emissive:0x9b632e,emissiveIntensity:.12});
+const stone=mat(0x77858a,.94),darkStone=mat(0x4b5b63,.96),moss=mat(0x6f866d,.98),wood=mat(0x60483c,.78),red=mat(0x843e3c,.52),gold=mat(0xcaa46b,.3,.55),paper=mat(0xf1d8a9,.62,0,{emissive:0x9b632e,emissiveIntensity:.12});
 
 function makeSurfaceTexture(kind){
   const c=document.createElement('canvas');c.width=512;c.height=512;
@@ -119,7 +146,7 @@ for(let band=0;band<4;band++){const group=new THREE.Group();const count=36-band*
 
 // Fine grass tufts, curved blades, colour variation. No upright cone forest.
 const bladeGeo=new THREE.BufferGeometry(),bladePositions=[],bladeIndices=[];const bladeBase=[[-.025,0,0],[.025,0,0],[-.02,.10,.025],[.02,.10,.025],[-.008,.18,.07],[.008,.18,.07],[0,.25,.12]];for(let b=0;b<3;b++){const a=b*Math.PI*2/3,cs=Math.cos(a),sn=Math.sin(a),off=b*.014,base=bladePositions.length/3;for(const p of bladeBase){const h=.88+b*.07,x=p[0]*cs-p[2]*sn+cs*off,z=p[0]*sn+p[2]*cs+sn*off;bladePositions.push(x,p[1]*h,z)}for(const q of[0,1,2,3,4]){const ids=[[0,1,2],[1,3,2],[2,3,4],[3,5,4],[4,5,6]][q];bladeIndices.push(base+ids[0],base+ids[1],base+ids[2])}}bladeGeo.setAttribute('position',new THREE.Float32BufferAttribute(bladePositions,3));bladeGeo.setIndex(bladeIndices);bladeGeo.computeVertexNormals();
-const grassMat=mat(0x9aa77d,.94,0,{side:THREE.DoubleSide});const grassWind={value:0};grassMat.onBeforeCompile=shader=>{shader.uniforms.uGrassTime=grassWind;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uGrassTime;');shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat grassPhase=instanceMatrix[3][0]*.73+instanceMatrix[3][2]*.51;\ntransformed.x+=sin(uGrassTime*1.25+grassPhase+position.y*2.7)*.052*position.y;\ntransformed.z+=cos(uGrassTime*.92+grassPhase*.8)*.032*position.y;\n#endif`)};grassMat.customProgramCacheKey=()=>'isle-instanced-grass-wind-v2';const grass=new THREE.InstancedMesh(bladeGeo,grassMat,Math.floor((mobile?520:1050)));const dummy=new THREE.Object3D();
+const grassMat=mat(0x9aa77d,.94,0,{side:THREE.DoubleSide});const grassWind={value:0};grassMat.onBeforeCompile=shader=>{shader.uniforms.uGrassTime=grassWind;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uGrassTime;');shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat grassPhase=instanceMatrix[3][0]*.73+instanceMatrix[3][2]*.51;\ntransformed.x+=sin(uGrassTime*1.25+grassPhase+position.y*2.7)*.052*position.y;\ntransformed.z+=cos(uGrassTime*.92+grassPhase*.8)*.032*position.y;\n#endif`)};grassMat.customProgramCacheKey=()=>'isle-instanced-grass-wind-v2';const grass=new THREE.InstancedMesh(bladeGeo,grassMat,Math.floor((mobile?320:850)));const dummy=new THREE.Object3D();
 let grassUsed=0;
 function nearPath(x,z){if(z<2.48||z>4.95)return false;const step=clamp(Math.round((z-2.7)/.17),0,12),pathX=Math.sin(step*.72)*.22;return Math.abs(x-pathX)<.34}
 function reservedForArchitecture(x,z){
@@ -129,11 +156,11 @@ function reservedForArchitecture(x,z){
   return shrineZone||gateZone||approach||nearPath(x,z);
 }
 for(let i=0;i<grass.count;i++){
-  const a=rng()*Math.PI*2,r=Math.sqrt(rng())*4.35,x=Math.cos(a)*r,z=Math.sin(a)*r;
-  if(reservedForArchitecture(x,z))continue;
+  const a=rng()*Math.PI*2,r=1.9+rng()*2.25,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(rng()<.16||reservedForArchitecture(x,z))continue;
   dummy.position.set(x,height(x,z)+.015,z);dummy.rotation.set((rng()-.5)*.38,rng()*Math.PI*2,(rng()-.5)*.5);
-  const s=.48+rng()*.52;dummy.scale.set(s,s*(.78+rng()*.34),s);dummy.updateMatrix();
-  grass.setMatrixAt(grassUsed,dummy.matrix);grass.setColorAt(grassUsed,new THREE.Color().setHSL(.21+rng()*.045,.22+rng()*.13,.29+rng()*.12));grassUsed++;
+  const s=.34+rng()*.42;dummy.scale.set(s,s*(.72+rng()*.3),s);dummy.updateMatrix();
+  grass.setMatrixAt(grassUsed,dummy.matrix);grass.setColorAt(grassUsed,new THREE.Color().setHSL(.22+rng()*.035,.18+rng()*.12,.32+rng()*.1));grassUsed++;
 }
 grass.count=grassUsed;grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;grass.castShadow=!mobile;grass.receiveShadow=false;world.add(grass);
 
@@ -162,10 +189,8 @@ function makeSatellite(x,y,z,scale,seed){
   }
   g.add(tuft);satellites.push({group:g,phase:seed,baseY:y});
 }
-makeSatellite(-6.1,-1.45,-2.5,.82,.7);
-makeSatellite(6.15,-2.15,-3.2,.68,1.9);
-makeSatellite(-5.35,-3.15,4.15,.56,2.7);
-makeSatellite(5.4,-3.75,3.55,.48,3.4);
+makeSatellite(-6.2,-1.7,-3.4,.54,.7);
+makeSatellite(6.25,-2.2,-3.8,.46,1.9);
 
 // Trees: branching tapered limbs and separated petal-shaped foliage rather than round clumps.
 const petalShape=new THREE.Shape();petalShape.moveTo(0,0);petalShape.bezierCurveTo(-.09,.02,-.14,.17,0,.27);petalShape.bezierCurveTo(.14,.17,.09,.02,0,0);const leafGeo=new THREE.ShapeGeometry(petalShape,7);leafGeo.rotateX(-Math.PI/2);
@@ -434,7 +459,7 @@ const mistN=mobile?180:380,mistPos=new Float32Array(mistN*3);for(let i=0;i<mistN
 
 // Soft cloud sea, distant atmospheric silhouettes and a restrained moon halo.
 const cloudCanvas=document.createElement('canvas');cloudCanvas.width=cloudCanvas.height=256;const cx=cloudCanvas.getContext('2d'),cg=cx.createRadialGradient(128,128,5,128,128,125);cg.addColorStop(0,'rgba(226,237,241,.42)');cg.addColorStop(.48,'rgba(190,213,225,.2)');cg.addColorStop(1,'rgba(160,190,207,0)');cx.fillStyle=cg;cx.fillRect(0,0,256,256);const cloudTex=new THREE.CanvasTexture(cloudCanvas);const clouds=new THREE.Group();scene.add(clouds);for(let i=0;i<(mobile?20:34);i++){const a=i*2.399,r=13+rng()*18,m=new THREE.Mesh(new THREE.PlaneGeometry(7+rng()*8,5+rng()*5),new THREE.MeshBasicMaterial({map:cloudTex,transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:.8,color:0xd6e2e8}));m.rotation.x=-Math.PI/2;m.position.set(Math.cos(a)*r,-5.8+rng()*1.4,Math.sin(a)*r);clouds.add(m)}
-const sky=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 a=vec3(.38,.53,.62),b=vec3(.12,.22,.34),c=vec3(.035,.07,.13);vec3 col=mix(a,b,smoothstep(-.25,.24,h));col=mix(col,c,smoothstep(.2,.9,h));gl_FragColor=vec4(col,1.);}'}));scene.add(sky);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(150,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=normalize(p).y;vec3 a=vec3(.68,.67,.62),b=vec3(.27,.43,.54),c=vec3(.045,.085,.14);vec3 col=mix(a,b,smoothstep(-.25,.24,h));col=mix(col,c,smoothstep(.2,.9,h));gl_FragColor=vec4(col,1.);}'}));scene.add(sky);
 const moon=new THREE.Mesh(new THREE.SphereGeometry(.72,32,24),new THREE.MeshBasicMaterial({color:0xffe8ce}));moon.position.set(-17,17,-32);scene.add(moon);const moonGlow=new THREE.Mesh(new THREE.SphereGeometry(1.18,32,24),new THREE.MeshBasicMaterial({color:0xffdcb7,transparent:true,opacity:.1,side:THREE.BackSide}));moonGlow.position.copy(moon.position);scene.add(moonGlow);
 const starN=mobile?500:1000,starPos=new Float32Array(starN*3);for(let i=0;i<starN;i++){const a=rng()*Math.PI*2,r=40+rng()*70;starPos[i*3]=Math.cos(a)*r;starPos[i*3+1]=-2+rng()*55;starPos[i*3+2]=Math.sin(a)*r}const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffe9d9,size:.07,transparent:true,opacity:.72,depthWrite:false}));scene.add(stars);
 const petalsN=mobile?110:220,petalPos=new Float32Array(petalsN*3);for(let i=0;i<petalsN;i++){petalPos[i*3]=(rng()-.5)*11;petalPos[i*3+1]=rng()*8-2;petalPos[i*3+2]=(rng()-.5)*11}const petalGeo=new THREE.BufferGeometry();petalGeo.setAttribute('position',new THREE.BufferAttribute(petalPos,3));const falling=new THREE.Points(petalGeo,new THREE.PointsMaterial({color:0xf0b5c2,size:.065,transparent:true,opacity:.8,depthWrite:false}));scene.add(falling);
@@ -451,9 +476,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)controls.au
 setLoad(78,'光影与细节即将就绪…');await new Promise(r=>requestAnimationFrame(r));
 const clock=new THREE.Clock();let first=true;
 let perfFrames=0,perfLast=performance.now();renderer.info.autoReset=false;$('#perf').addEventListener('click',()=>$('#perfPanel').classList.toggle('show'));
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();grassWind.value=t;ezTrees.forEach(tree=>tree.update(t));controls.autoRotate=spin;controls.update();world.position.y=Math.sin(t*.42)*.075;satellites.forEach(v=>{v.group.position.y=v.baseY+Math.sin(t*.55+v.phase)*.055});waterMat.uniforms.time.value=t;clouds.rotation.y=t*.003;lanterns.forEach(l=>{if(!l.lit)l.light.intensity=.18+.12*Math.sin(t*2+l.phase)});const mp=mistGeo.attributes.position.array;for(let i=0;i<mistN;i++){mp[i*3+1]-=.012;if(mp[i*3+1]<-5)mp[i*3+1]=-.2}mistGeo.attributes.position.needsUpdate=true;const pp=petalGeo.attributes.position.array;for(let i=0;i<petalsN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.002;if(pp[i*3+1]<-3){pp[i*3+1]=6;pp[i*3]=(rng()-.5)*11}}petalGeo.attributes.position.needsUpdate=true;renderer.info.reset();composer.render();perfFrames++;const perfNow=performance.now();if(perfNow-perfLast>=500){const elapsed=perfNow-perfLast;$('#perfFps').textContent=Math.round(perfFrames*1000/elapsed);$('#perfMs').textContent=(elapsed/perfFrames).toFixed(1);$('#perfCalls').textContent=renderer.info.render.calls;$('#perfTris').textContent=renderer.info.render.triangles.toLocaleString();$('#perfGeo').textContent=renderer.info.memory.geometries;$('#perfTex').textContent=renderer.info.memory.textures;perfFrames=0;perfLast=perfNow}if(first){first=false;setLoad(100,'世界已苏醒');setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading')?.remove(),850)},220)}}
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();grassWind.value=t;controls.autoRotate=spin;controls.update();world.position.y=Math.sin(t*.42)*.075;satellites.forEach(v=>{v.group.position.y=v.baseY+Math.sin(t*.55+v.phase)*.055});waterMat.uniforms.time.value=t;clouds.rotation.y=t*.003;lanterns.forEach(l=>{if(!l.lit)l.light.intensity=.18+.12*Math.sin(t*2+l.phase)});const mp=mistGeo.attributes.position.array;for(let i=0;i<mistN;i++){mp[i*3+1]-=.012;if(mp[i*3+1]<-5)mp[i*3+1]=-.2}mistGeo.attributes.position.needsUpdate=true;const pp=petalGeo.attributes.position.array;for(let i=0;i<petalsN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.002;if(pp[i*3+1]<-3){pp[i*3+1]=6;pp[i*3]=(rng()-.5)*11}}petalGeo.attributes.position.needsUpdate=true;renderer.info.reset();if(composer)composer.render();else renderer.render(scene,camera);perfFrames++;const perfNow=performance.now();if(perfNow-perfLast>=500){const elapsed=perfNow-perfLast;$('#perfFps').textContent=Math.round(perfFrames*1000/elapsed);$('#perfMs').textContent=(elapsed/perfFrames).toFixed(1);$('#perfCalls').textContent=renderer.info.render.calls;$('#perfTris').textContent=renderer.info.render.triangles.toLocaleString();$('#perfGeo').textContent=renderer.info.memory.geometries;$('#perfTex').textContent=renderer.info.memory.textures;perfFrames=0;perfLast=perfNow}if(first){first=false;window.__isleBooted=true;$('#bootError')?.classList.remove('show');setLoad(100,'世界已苏醒');setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading')?.remove(),850)},220)}}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(mobile?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(mobile?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
 </html>
