@@ -80,14 +80,14 @@ new RGBELoader().setDataType(THREE.HalfFloatType).load(
   undefined,
   error=>console.warn('Poly Haven HDRI unavailable; using built-in lighting.',error)
 );
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,240);
-camera.position.set(11.8,8.1,14.8);
+const camera=new THREE.PerspectiveCamera(41,innerWidth/innerHeight,.1,240);
+camera.position.set(12.8,9.2,16.1);
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
 const renderScale=mobile?Math.min(devicePixelRatio,.92):Math.min(devicePixelRatio,1.5);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('#world').appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=8;controls.maxDistance=24;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.24;controls.target.set(0,-.45,0);controls.autoRotate=true;controls.autoRotateSpeed=.42;
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=8;controls.maxDistance=27;controls.maxPolarAngle=Math.PI*.48;controls.minPolarAngle=.24;controls.target.set(0,-.45,0);controls.autoRotate=true;controls.autoRotateSpeed=.3;
 // Cinematic post-processing: restrained highlight bloom keeps lanterns luminous without washing out the scene.
 const composer=mobile?null:new EffectComposer(renderer);
 if(composer){
@@ -470,7 +470,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.cli
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9){down=null;return}down=null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(targets);if(!hit.length)return;const l=hit[0].object.userData.lantern||lanterns.find(v=>v.glass===hit[0].object);if(!l||l.lit)return;l.lit=true;lit++;l.light.intensity=13;l.glass.material=mat(0xffd69a,.25,0,{emissive:0xffa64d,emissiveIntensity:1.6,transparent:true,opacity:.95});$('#count').textContent=lit;$('#progress').style.width=(lit/5*100)+'%';$('#toast').textContent=lit===5?'五盏心愿灯全部点亮，愿光一直陪伴你。':'一盏星灯，照亮一份心愿';$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2100);if(audio)chime()});
 function chime(){if(!audio)return;const ctx=audio,now=ctx.currentTime;[880,1320].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(i?.025:.055,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+1.5+i*.3);o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+1.8)})}
 $('#sound').onclick=()=>{if(!audio){audio=new AudioContext();$('#sound').textContent='♫';const master=audio.createGain();master.gain.value=.045;master.connect(audio.destination);const notes=[392,523.25,659.25,587.33,440,523.25,783.99,659.25];let step=0;const play=()=>{if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=notes[step++%notes.length];g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.18,audio.currentTime+.12);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+2.2);o.connect(g).connect(master);o.start();o.stop(audio.currentTime+2.3)};play();audio._timer=setInterval(play,1650)}else if(audio.state==='running'){audio.suspend();$('#sound').textContent='♪'}else{audio.resume();$('#sound').textContent='♫'}};
-$('#reset').onclick=()=>{camera.position.set(11.8,8.1,14.8);controls.target.set(0,-.45,0);controls.update()};
+$('#reset').onclick=()=>{camera.position.set(12.8,9.2,16.1);controls.target.set(0,-.45,0);controls.update()};
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#toast').textContent='当前浏览器不支持全屏';$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),1800)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)controls.autoRotate=false;else controls.autoRotate=spin});
 setLoad(78,'光影与细节即将就绪…');await new Promise(r=>requestAnimationFrame(r));
@@ -478,7 +478,7 @@ const clock=new THREE.Clock();let first=true;
 let perfFrames=0,perfLast=performance.now();renderer.info.autoReset=false;$('#perf').addEventListener('click',()=>$('#perfPanel').classList.toggle('show'));
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();grassWind.value=t;controls.autoRotate=spin;controls.update();world.position.y=Math.sin(t*.42)*.075;satellites.forEach(v=>{v.group.position.y=v.baseY+Math.sin(t*.55+v.phase)*.055});waterMat.uniforms.time.value=t;clouds.rotation.y=t*.003;lanterns.forEach(l=>{if(!l.lit)l.light.intensity=.18+.12*Math.sin(t*2+l.phase)});const mp=mistGeo.attributes.position.array;for(let i=0;i<mistN;i++){mp[i*3+1]-=.012;if(mp[i*3+1]<-5)mp[i*3+1]=-.2}mistGeo.attributes.position.needsUpdate=true;const pp=petalGeo.attributes.position.array;for(let i=0;i<petalsN;i++){pp[i*3+1]-=.012;pp[i*3]+=Math.sin(t+i)*.002;if(pp[i*3+1]<-3){pp[i*3+1]=6;pp[i*3]=(rng()-.5)*11}}petalGeo.attributes.position.needsUpdate=true;renderer.info.reset();if(composer)composer.render();else renderer.render(scene,camera);perfFrames++;const perfNow=performance.now();if(perfNow-perfLast>=500){const elapsed=perfNow-perfLast;$('#perfFps').textContent=Math.round(perfFrames*1000/elapsed);$('#perfMs').textContent=(elapsed/perfFrames).toFixed(1);$('#perfCalls').textContent=renderer.info.render.calls;$('#perfTris').textContent=renderer.info.render.triangles.toLocaleString();$('#perfGeo').textContent=renderer.info.memory.geometries;$('#perfTex').textContent=renderer.info.memory.textures;perfFrames=0;perfLast=perfNow}if(first){first=false;window.__isleBooted=true;$('#bootError')?.classList.remove('show');setLoad(100,'世界已苏醒');setTimeout(()=>{$('#loading').style.opacity='0';setTimeout(()=>$('#loading')?.remove(),850)},220)}}
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(mobile?Math.min(devicePixelRatio,1.15):Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(mobile?Math.min(devicePixelRatio,.92):Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
 </html>
