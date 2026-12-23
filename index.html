@@ -380,46 +380,9 @@ loadSceneAsset('structures/bld_pagoda_red.glb',source=>{
 loadSceneAsset('structures/bld_torii_red.glb',source=>{
   const model=fittedAsset(source,1.92);model.position.set(-2.12,.36,.95);model.rotation.y=-.22;world.add(model);gate.visible=false;
 });
-loadSceneAsset('nature/rocks/rock_boulder_1.glb',boulder=>{
-  loadSceneAsset('nature/rocks/rock_moss_1.glb',mossRock=>{
-    const rockSources=[boulder,mossRock];
-    const boxes=rockSources.map(source=>{source.updateMatrixWorld(true);return new THREE.Box3().setFromObject(source)});
-    const maxDims=boxes.map(box=>{const v=box.getSize(new THREE.Vector3());return Math.max(v.x,v.y,v.z,.001)});
-    const rockMaterials=[0x687780,0x77858a,0x586a73].map(color=>new THREE.MeshStandardMaterial({color,roughness:.94,metalness:0}));
-    function neutraliseRock(model,variant=0){
-      model.traverse(node=>{
-        if(!node.isMesh)return;
-        node.material=rockMaterials[variant%rockMaterials.length];
-        node.castShadow=false;
-        node.receiveShadow=true;
-      });
-    }
-    const group=new THREE.Group();
-    for(let i=0;i<24;i++){
-      const a=i/24*Math.PI*2+(i%2)*.06,band=Math.floor(i/6),radius=3.58-band*.48;
-      const variant=(i*7+band)%rockMaterials.length,source=rockSources[i%2],model=source.clone(true);
-      const target=.58+(i%5)*.075,scale=target/maxDims[i%2];
-      model.scale.setScalar(scale);
-      model.position.set(Math.cos(a)*radius,-.95-band*.98,Math.sin(a)*radius);
-      model.rotation.set((i%3)*.13,a+(i%4)*.3,(i%5-2)*.07);
-      neutraliseRock(model,variant);
-      group.add(model);
-    }
-    world.add(group);
-    fallbackRockShelves.forEach(g=>g.visible=false);
-    satellites.forEach((islet,index)=>{
-      islet.group.children.forEach(child=>{if(!child.isInstancedMesh)child.visible=false});
-      const core=boulder.clone(true);
-      core.scale.setScalar(1.72/maxDims[0]);core.position.set(0,0,0);
-      core.rotation.set(.12,index*.9,.18);neutraliseRock(core,index);
-      islet.group.add(core);
-      const cap=mossRock.clone(true);
-      cap.scale.setScalar(.74/maxDims[1]);cap.position.set(.12,.48,.04);
-      neutraliseRock(cap,index+1);
-      islet.group.add(cap);
-    });
-  });
-});
+// Keep the cliff as one continuous sculpted surface. Detached rock meshes created
+// a blotchy, patchwork silhouette on narrow mobile screens.
+fallbackRockShelves.forEach(group=>{group.visible=false;});
 
 // Waterfall ribbons with soft animated flow and mist.
 const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 vUv;void main(){float edge=smoothstep(0.,.09,vUv.x)*(1.-smoothstep(.91,1.,vUv.x));float flow=sin(vUv.y*12.-time*1.5+sin(vUv.x*5.)*.7)*.5+.5;float alpha=edge*(.08+.14*flow)*(1.-smoothstep(.82,1.,vUv.y));vec3 c=mix(vec3(.12,.32,.43),vec3(.58,.78,.83),.3+flow*.25);gl_FragColor=vec4(c,alpha);}'});
