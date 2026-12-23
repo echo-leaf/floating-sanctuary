@@ -13,6 +13,7 @@
 @media(max-width:560px){.top{top:max(14px,env(safe-area-inset-top));left:14px;right:14px}.brand{gap:8px}.sigil{width:34px;height:34px;font-size:16px}.brand h1{font-size:16px;letter-spacing:.22em}.brand small{font-size:7px}.actions{gap:5px}.actions button{height:36px;min-width:36px;padding:0 9px;font-size:10px}.bottom{left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom))}.objective{min-width:140px;padding:10px 13px}.counter strong{font-size:25px}.help{font-size:9px}.eyebrow{font-size:8px}}
 @media(hover:none){.help .desktop{display:none}}
 #perfPanel{position:fixed;z-index:7;top:max(72px,calc(env(safe-area-inset-top) + 58px));right:max(14px,env(safe-area-inset-right));width:min(270px,calc(100vw - 28px));padding:12px 14px;display:none;pointer-events:none;background:rgba(12,22,34,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}#perfPanel.show{display:block}.perfHead{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;color:#f0d7ae;margin-bottom:10px}.perfHead span{font-size:8px;color:#9bb6ad;border:1px solid #9bb6ad55;border-radius:5px;padding:3px 5px}.perfGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}.perfGrid>div{display:flex;flex-direction:column;gap:2px}.perfGrid b{font:20px Georgia,serif;color:#fff0d5;font-weight:400}.perfGrid small{font-size:9px;color:#c1b8a9}.perfNote{font-size:8px;line-height:1.5;color:#a9a99f;margin-top:10px}.asset-credit{position:fixed;z-index:3;left:50%;bottom:4px;transform:translateX(-50%);max-width:94vw;text-align:center;font-size:7px;line-height:1.25;letter-spacing:.02em;color:#e7dfd0a8;white-space:nowrap;pointer-events:auto;text-shadow:0 1px 5px #000}
+@media(max-width:560px){.top{top:max(10px,env(safe-area-inset-top));left:12px;right:12px}.brand h1{font-size:15px}.brand small{display:none}.sigil{width:30px;height:30px}.actions{gap:4px}.actions button{height:32px;min-width:32px;padding:0 7px}.actions #perf{display:none}.bottom{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom))}.objective{min-width:126px;padding:8px 11px}.eyebrow{font-size:7px}.counter strong{font-size:22px}.counter span{font-size:10px}.progress{margin-top:6px}.help{font-size:8px;line-height:1.6;max-width:112px}.asset-credit{display:none}}
 #bootError{display:none;position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,340px);padding:22px 20px;border:1px solid #f1d3a955;border-radius:18px;background:rgba(13,24,36,.94);box-shadow:0 24px 70px #0008;text-align:center;backdrop-filter:blur(18px)}#bootError.show{display:block}#bootError b{display:block;color:#f1d4a7;font-size:15px;letter-spacing:.12em;margin-bottom:9px}#bootError p{margin:0 0 16px;color:#d5d8d4;font-size:12px;line-height:1.7}#bootRetry{border:1px solid #e9c58e88;background:linear-gradient(135deg,#9d7956,#634c3f);border-radius:999px;padding:10px 22px;color:#fff4e5;font-size:12px;letter-spacing:.08em}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -80,8 +81,8 @@ new RGBELoader().setDataType(THREE.HalfFloatType).load(
   undefined,
   error=>console.warn('Poly Haven HDRI unavailable; using built-in lighting.',error)
 );
-const camera=new THREE.PerspectiveCamera(41,innerWidth/innerHeight,.1,240);
-camera.position.set(12.8,9.2,16.1);
+const camera=new THREE.PerspectiveCamera(mobile?38:41,innerWidth/innerHeight,.1,240);
+camera.position.set(11.6,8.6,15.2);
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
 const renderScale=mobile?Math.min(devicePixelRatio,.92):Math.min(devicePixelRatio,1.5);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -137,7 +138,7 @@ const land=new THREE.Mesh(landGeo,landMat);land.receiveShadow=true;land.castShad
 
 // Continuous sculpted underside: irregular narrowing strata, not a flat cake or a cylinder.
 const cliffPos=[],cliffCol=[],cliffUv=[],cliffIdx=[],levels=54,around=220;
-for(let j=0;j<=levels;j++){const v=j/levels;for(let i=0;i<=around;i++){const a=i/around*Math.PI*2;const n=fbm(Math.cos(a)*3.1+v*2.7,Math.sin(a)*3.1-v*3.2);const ridge=Math.sin(a*5+v*3)*.075+Math.sin(a*11-v*8)*.035+Math.sin(a*19+v*13)*.016;const radius=j===0?4.7:(4.35-2.15*v)*(1+ridge+n*.045)+.12*Math.sin(v*Math.PI);const x=Math.cos(a)*radius,z=Math.sin(a)*radius;const y=j===0?height(x,z):.06-v*5.25+Math.sin(a*4+v*5)*.12;cliffPos.push(x,y,z);const band=.5+.5*Math.sin(v*47+Math.sin(a*5)*1.4);const c=new THREE.Color().setRGB(.16+n*.1+band*.035,.19+n*.11+band*.04,.23+n*.12+band*.045);cliffCol.push(c.r,c.g,c.b);cliffUv.push(i/around,v)}}
+for(let j=0;j<=levels;j++){const v=j/levels;for(let i=0;i<=around;i++){const a=i/around*Math.PI*2;const n=fbm(Math.cos(a)*3.1+v*2.7,Math.sin(a)*3.1-v*3.2);const ridge=Math.sin(a*5+v*3)*.045+Math.sin(a*11-v*8)*.018+Math.sin(a*19+v*13)*.008;const radius=j===0?4.7:(4.35-2.15*v)*(1+ridge+n*.018)+.12*Math.sin(v*Math.PI);const x=Math.cos(a)*radius,z=Math.sin(a)*radius;const y=j===0?height(x,z):.06-v*5.25+Math.sin(a*4+v*5)*.08;cliffPos.push(x,y,z);const band=.5+.5*Math.sin(v*24+Math.sin(a*3)*.55);const c=new THREE.Color().setRGB(.205+n*.025+band*.012,.245+n*.028+band*.014,.285+n*.032+band*.016);cliffCol.push(c.r,c.g,c.b);cliffUv.push(i/around,v)}}
 for(let j=0;j<levels;j++)for(let i=0;i<around;i++){const a=j*(around+1)+i,b=a+1,c=a+around+1,d=c+1;cliffIdx.push(a,b,c,b,d,c)}
 const cliffGeo=new THREE.BufferGeometry();cliffGeo.setAttribute('position',new THREE.Float32BufferAttribute(cliffPos,3));cliffGeo.setAttribute('color',new THREE.Float32BufferAttribute(cliffCol,3));cliffGeo.setAttribute('uv',new THREE.Float32BufferAttribute(cliffUv,2));cliffGeo.setIndex(cliffIdx);cliffGeo.computeVertexNormals();const cliffMat=mat(0xffffff,.95);cliffMat.vertexColors=true;cliffMat.side=THREE.DoubleSide;const cliff=new THREE.Mesh(cliffGeo,cliffMat);cliff.castShadow=true;cliff.receiveShadow=true;world.add(cliff);
 // Hand-built rock shelves remain as an offline fallback until CC0/attributed GLBs arrive.
@@ -243,7 +244,7 @@ ridgeCaps.rotation.z=Math.PI/2;ridgeCaps.position.set(0,2.17,0);ridgeCaps.castSh
 
 
 // Torii gate and winding stepping stones.
-const gate=new THREE.Group();gate.position.set(0,.36,1.55);world.add(gate);
+const gate=new THREE.Group();gate.scale.setScalar(.68);gate.position.set(-2.12,.36,.95);gate.rotation.y=-.22;world.add(gate);
 for(const x of[-.95,.95]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.095,.14,2.05,12),red);p.position.set(x,1.02,0);p.castShadow=true;gate.add(p);beam(gate,.24,.1,.24,gold,x,.12,0)}
 beam(gate,2.75,.17,.25,red,0,2.12,0);beam(gate,3.08,.13,.34,wood,0,2.28,0);beam(gate,2.18,.12,.2,red,0,1.83,0);
 for(let i=0;i<13;i++){const z=2.7+i*.17,x=Math.sin(i*.72)*.22;const p=new THREE.Mesh(new THREE.CylinderGeometry(.17+rng()*.07,.2,.09,7),mat(0x8a8981,.92));p.position.set(x,height(x,z)+.065,z);p.rotation.y=rng()*Math.PI;world.add(p)}
@@ -325,10 +326,9 @@ function fittedAsset(source,width){
 }
 // Four deliberately separated trees leave the shrine and torii readable on a phone.
 const treeSpecs=[
-  {path:'nature/trees/tree_cherry_1.glb',kind:'cherry',x:-3.12,z:-1.48,height:2.48,rotation:.35},
-  {path:'nature/trees/tree_cherry_1.glb',kind:'cherry',x:3.12,z:-1.48,height:2.48,rotation:2.2},
-  {path:'nature/trees/tree_cherry_1.glb',kind:'cherry',x:3.12,z:1.62,height:2.34,rotation:4.1},
-  {path:'nature/trees/tree_maple_1.glb',kind:'maple',x:-3.12,z:1.62,height:2.34,rotation:3.1}
+  {path:'nature/trees/tree_cherry_1.glb',kind:'cherry',x:-3.55,z:-1.25,height:1.78,rotation:.35},
+  {path:'nature/trees/tree_cherry_1.glb',kind:'cherry',x:3.55,z:-1.25,height:1.78,rotation:2.2},
+  {path:'nature/trees/tree_maple_1.glb',kind:'maple',x:3.45,z:1.85,height:1.62,rotation:4.1}
 ];
 const treePalette={
   cherry:{leaf:[0xe8a8b8,0xf0bdc8,0xd98da3],bark:0x74503f},
@@ -375,10 +375,10 @@ for(const path of requiredTreePaths){
   },()=>{treeAssetFailed=true;console.warn('Tree set incomplete; procedural trees remain visible.')});
 }
 loadSceneAsset('structures/bld_pagoda_red.glb',source=>{
-  const model=fittedAsset(source,2.9);model.position.set(0,.42,-1.55);world.add(model);shrine.visible=false;
+  const model=fittedAsset(source,2.55);model.position.set(.18,.42,-1.62);world.add(model);shrine.visible=false;
 });
 loadSceneAsset('structures/bld_torii_red.glb',source=>{
-  const model=fittedAsset(source,3.05);model.position.set(0,.36,1.55);world.add(model);gate.visible=false;
+  const model=fittedAsset(source,1.92);model.position.set(-2.12,.36,.95);model.rotation.y=-.22;world.add(model);gate.visible=false;
 });
 loadSceneAsset('nature/rocks/rock_boulder_1.glb',boulder=>{
   loadSceneAsset('nature/rocks/rock_moss_1.glb',mossRock=>{
@@ -422,7 +422,7 @@ loadSceneAsset('nature/rocks/rock_boulder_1.glb',boulder=>{
 });
 
 // Waterfall ribbons with soft animated flow and mist.
-const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 vUv;void main(){float edge=smoothstep(0.,.12,vUv.x)*(1.-smoothstep(.88,1.,vUv.x));float flow=sin(vUv.y*17.-time*2.2+sin(vUv.x*8.)*1.2)*.5+.5;float shimmer=sin(vUv.y*39.-time*3.+vUv.x*11.)*.5+.5;float alpha=edge*(.13+.22*flow+.09*shimmer)*(1.-smoothstep(.76,1.,vUv.y));vec3 c=mix(vec3(.12,.34,.46),vec3(.72,.88,.92),.35+flow*.4);gl_FragColor=vec4(c,alpha);}'});
+const waterMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 vUv;void main(){float edge=smoothstep(0.,.09,vUv.x)*(1.-smoothstep(.91,1.,vUv.x));float flow=sin(vUv.y*12.-time*1.5+sin(vUv.x*5.)*.7)*.5+.5;float alpha=edge*(.08+.14*flow)*(1.-smoothstep(.82,1.,vUv.y));vec3 c=mix(vec3(.12,.32,.43),vec3(.58,.78,.83),.3+flow*.25);gl_FragColor=vec4(c,alpha);}'});
 // Curved waterfall sheets wrap over the cliff edge instead of hanging as flat planes.
 for(let side=0;side<4;side++){
   const a=side*Math.PI/2+.4,verts=[],uv=[],idx=[],rows=42,cols=18;
@@ -439,11 +439,11 @@ for(let side=0;side<4;side++){
   const f=new THREE.Mesh(geo,waterMat);f.renderOrder=2;world.add(f);
 }
 // Thin luminous rivulets layered over the broad water veils.
-const streamMat=new THREE.MeshBasicMaterial({color:0xb9e5ed,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false});
+const streamMat=new THREE.MeshBasicMaterial({color:0xb9e5ed,transparent:true,opacity:.11,side:THREE.DoubleSide,depthWrite:false});
 for(let side=0;side<4;side++){
   const a=side*Math.PI/2+.4,rad=3.58;
-  for(let k=0;k<7;k++){
-    const offset=(k-3)*.19;
+  for(let k=0;k<4;k++){
+    const offset=(k-1.5)*.27;
     const curve=new THREE.CatmullRomCurve3([
       new THREE.Vector3(Math.cos(a)*rad-Math.sin(a)*offset,.02,Math.sin(a)*rad+Math.cos(a)*offset),
       new THREE.Vector3(Math.cos(a)*(rad+.12)-Math.sin(a)*offset,-1.25,Math.sin(a)*(rad+.12)+Math.cos(a)*offset),
@@ -470,7 +470,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.cli
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9){down=null;return}down=null;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const hit=ray.intersectObjects(targets);if(!hit.length)return;const l=hit[0].object.userData.lantern||lanterns.find(v=>v.glass===hit[0].object);if(!l||l.lit)return;l.lit=true;lit++;l.light.intensity=13;l.glass.material=mat(0xffd69a,.25,0,{emissive:0xffa64d,emissiveIntensity:1.6,transparent:true,opacity:.95});$('#count').textContent=lit;$('#progress').style.width=(lit/5*100)+'%';$('#toast').textContent=lit===5?'五盏心愿灯全部点亮，愿光一直陪伴你。':'一盏星灯，照亮一份心愿';$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2100);if(audio)chime()});
 function chime(){if(!audio)return;const ctx=audio,now=ctx.currentTime;[880,1320].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(i?.025:.055,now+.03);g.gain.exponentialRampToValueAtTime(.0001,now+1.5+i*.3);o.connect(g).connect(ctx.destination);o.start(now);o.stop(now+1.8)})}
 $('#sound').onclick=()=>{if(!audio){audio=new AudioContext();$('#sound').textContent='♫';const master=audio.createGain();master.gain.value=.045;master.connect(audio.destination);const notes=[392,523.25,659.25,587.33,440,523.25,783.99,659.25];let step=0;const play=()=>{if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=notes[step++%notes.length];g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.18,audio.currentTime+.12);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+2.2);o.connect(g).connect(master);o.start();o.stop(audio.currentTime+2.3)};play();audio._timer=setInterval(play,1650)}else if(audio.state==='running'){audio.suspend();$('#sound').textContent='♪'}else{audio.resume();$('#sound').textContent='♫'}};
-$('#reset').onclick=()=>{camera.position.set(12.8,9.2,16.1);controls.target.set(0,-.45,0);controls.update()};
+$('#reset').onclick=()=>{camera.position.set(11.6,8.6,15.2);controls.target.set(0,-.45,0);controls.update()};
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#toast').textContent='当前浏览器不支持全屏';$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),1800)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)controls.autoRotate=false;else controls.autoRotate=spin});
 setLoad(78,'光影与细节即将就绪…');await new Promise(r=>requestAnimationFrame(r));
